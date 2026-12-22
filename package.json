@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-looppilot",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "DeepSeek Harness (dsh) plugin for LoopPilot: bundled execution-control Skill (79 pure-runtime files) plus optional Cordis runtime verification and safety guards.",
   "license": "MIT",
   "type": "module",

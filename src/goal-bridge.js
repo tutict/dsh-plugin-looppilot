@@ -45,7 +45,24 @@ function isGoalRoundSource(source) {
  * @param {object} [config]
  */
 export function registerGoalBridge(ctx, config = {}) {
-  if (!ctx.goals || !ctx.systemPrompt || typeof ctx.systemPrompt.section !== 'function') {
+  // goals and systemPrompt are optional and may still be initializing when
+  // this plugin applies on a fresh DSH start. Defer registration until both
+  // services are active; Cordis disposes the child fiber with this plugin.
+  if (typeof ctx.inject === 'function') {
+    ctx.inject(['systemPrompt', 'goals'], (scope) => {
+      registerGoalBridgeWithServices(scope, config)
+    })
+    return () => {}
+  }
+  return registerGoalBridgeWithServices(ctx, config)
+}
+
+function registerGoalBridgeWithServices(ctx, config = {}) {
+  const goals =
+    ctx.goals ?? (typeof ctx.get === 'function' ? ctx.get('goals') : undefined)
+  const systemPrompt =
+    ctx.systemPrompt ?? (typeof ctx.get === 'function' ? ctx.get('systemPrompt') : undefined)
+  if (!goals || !systemPrompt || typeof systemPrompt.section !== 'function') {
     return () => {}
   }
 
@@ -77,9 +94,9 @@ export function registerGoalBridge(ctx, config = {}) {
           : null
 
     // Primary path (DSH 0.3.x): read authoritative live projection directly from ctx.goals.get(agent)
-    if (agent && typeof ctx.goals.get === 'function') {
+    if (agent && typeof goals.get === 'function') {
       try {
-        const live = ctx.goals.get(agent)
+        const live = goals.get(agent)
         const normalized = normalizeGoalSnapshot(live)
         return applyClaimedRound(String(agent.id ?? 'default'), normalized)
       } catch {
@@ -121,7 +138,7 @@ export function registerGoalBridge(ctx, config = {}) {
     return ''
   }
 
-  const disposeSection = ctx.systemPrompt.section({
+  const disposeSection = systemPrompt.section({
     name: 'looppilot:goal-budget',
     order: 625,
     text: renderSection,

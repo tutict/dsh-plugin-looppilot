@@ -62,6 +62,9 @@ function createMockCtx({ withSystemPrompt = true, withGoals = true } = {}) {
       const cleanup = fn()
       if (typeof cleanup === 'function') effects.push(cleanup)
     },
+    get(serviceName) {
+      return ctx[serviceName]
+    },
   }
 
   if (withSystemPrompt) {
@@ -397,6 +400,61 @@ test('goal-bridge falls back to session/event goal rounds and goal/changed when 
   })
   assert.equal(section.text({ agent: { id: 'a3' } }), '')
   assert.equal(section.text(), '')
+})
+
+test('prompt sections defer until optional services are injected on a fresh start', () => {
+  const listeners = new Map()
+  const pending = []
+  const sections = new Map()
+  const ctx = {
+    on(event, handler) {
+      if (!listeners.has(event)) listeners.set(event, [])
+      listeners.get(event).push(handler)
+      return () => {}
+    },
+    inject(deps, callback) {
+      pending.push({ deps, callback })
+      return () => {}
+    },
+  }
+
+  registerRepeatFailureGuard(ctx, { repeatFailureMode: 'nudge', repeatFailureThreshold: 2 })
+  registerGoalBridge(ctx, { goalBudgetBridge: true, budgetWarningRemaining: 2 })
+
+  // Registration is deferred until Cordis reports the optional services active.
+  assert.deepEqual(pending.map((entry) => entry.deps), [
+    ['systemPrompt'],
+    ['systemPrompt', 'goals'],
+  ])
+  assert.equal(sections.size, 0)
+
+  const systemPrompt = {
+    section(spec) {
+      sections.set(spec.name, spec)
+      return () => sections.delete(spec.name)
+    },
+  }
+  const goals = {
+    get() {
+      return {
+        id: 'g-fresh',
+        revision: 1,
+        objective: 'fresh startup probe',
+        phase: 'active',
+        roundsStarted: 8,
+        maxGoalRounds: 10,
+      }
+    },
+  }
+  for (const { callback } of pending) {
+    callback({ systemPrompt, goals, on: ctx.on, get(name) { return this[name] } })
+  }
+
+  assert.ok(sections.get('looppilot:repeat-failure'))
+  assert.match(
+    sections.get('looppilot:goal-budget').text({ agent: { id: 'fresh-agent' } }),
+    /8\/10 rounds started; 2 remaining/,
+  )
 })
 
 test('apply() degrades gracefully when optional services (systemPrompt, goals) are absent and disposes cleanly', () => {

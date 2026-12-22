@@ -19,7 +19,7 @@ const ASSETS_DIR = join(ROOT, 'assets', 'loop-pilot')
 
 test('plugin exports expected Cordis metadata', () => {
   assert.equal(name, 'looppilot')
-  assert.deepEqual(inject.required, ['skills'])
+  assert.deepEqual(inject, ['skills'])
   assert.equal(typeof apply, 'function')
   assert.equal(plugin.name, 'looppilot')
 })

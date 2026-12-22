@@ -78,8 +78,12 @@ export function registerRepeatFailureGuard(ctx, config = {}) {
     return stuck ? formatNotice(stuck) : ''
   }
 
-  if (ctx.systemPrompt && typeof ctx.systemPrompt.section === 'function') {
-    const disposeSection = ctx.systemPrompt.section({
+  const registerNoticeSection = (promptCtx, ownedByChild) => {
+    const systemPrompt =
+      promptCtx.systemPrompt ??
+      (typeof promptCtx.get === 'function' ? promptCtx.get('systemPrompt') : undefined)
+    if (!systemPrompt || typeof systemPrompt.section !== 'function') return
+    const disposeSection = systemPrompt.section({
       name: 'looppilot:repeat-failure',
       order: 620,
       text: renderNotice,
@@ -87,7 +91,17 @@ export function registerRepeatFailureGuard(ctx, config = {}) {
       replacement: 'LoopPilot repeat-failure diagnostic state updated.',
       retirement: 'LoopPilot repeat-failure diagnostic notice cleared.',
     })
-    if (typeof disposeSection === 'function') disposers.push(disposeSection)
+    if (!ownedByChild && typeof disposeSection === 'function') disposers.push(disposeSection)
+  }
+
+  // systemPrompt is optional and may still be initializing when this plugin
+  // applies on a fresh DSH start. Defer the section until it is active.
+  if (typeof ctx.inject === 'function') {
+    ctx.inject(['systemPrompt'], (promptCtx) => {
+      registerNoticeSection(promptCtx, true)
+    })
+  } else {
+    registerNoticeSection(ctx, false)
   }
 
   const offResult = ctx.on('tools/result', (exec, result) => {

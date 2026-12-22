@@ -19,10 +19,7 @@ export interface LoopPilotPluginConfig {
 
 export const name: 'looppilot'
 
-export const inject: {
-  readonly required: readonly ['skills']
-  readonly optional: readonly ['tools', 'systemPrompt', 'goals']
-}
+export const inject: readonly ['skills']
 
 export const DEFAULT_CONFIG: Readonly<{
   enabled: boolean
