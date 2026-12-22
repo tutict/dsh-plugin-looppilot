@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="LoopPilot">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1d2d4a"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#32dede"/>
+      <stop offset="100%" stop-color="#22c5c2"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#bg)"/>
+  <path d="M 378 164 A 155 155 0 1 0 410 241" fill="none" stroke="url(#ring)" stroke-width="38" stroke-linecap="butt"/>
+  <polygon points="396,192 346,184 388,136" fill="url(#ring)"/>
+  <path d="M 194 260 L 238 304 L 326 212" fill="none" stroke="#f8fafc" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

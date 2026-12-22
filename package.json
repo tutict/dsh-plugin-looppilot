@@ -1,0 +1,66 @@
+{
+  "name": "dsh-plugin-looppilot",
+  "version": "0.2.0",
+  "description": "DeepSeek Harness (dsh) plugin for LoopPilot: bundled execution-control Skill (79 pure-runtime files) plus optional Cordis runtime verification and safety guards.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "icon": "./assets/icon.svg",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src/",
+    "assets/",
+    "cordis.patch.yml",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "cordis",
+    "loop-pilot",
+    "agent-skills",
+    "execution-control",
+    "verification",
+    "adr"
+  ],
+  "author": {
+    "name": "tutict",
+    "url": "https://github.com/tutict"
+  },
+  "homepage": "https://github.com/tutict/dsh-plugin-looppilot#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tutict/dsh-plugin-looppilot.git"
+  },
+  "engines": {
+    "node": ">=22.0.0",
+    "dsh": ">=0.3.0-rc.1 <0.4.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "*",
+    "@deepseek-ai/dsh-skill": "*"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/cordis": { "optional": true },
+    "@deepseek-ai/dsh-skill": { "optional": true }
+  },
+  "scripts": {
+    "sync:upstream": "node scripts/sync-upstream.mjs",
+    "test": "node --test tests/*.test.mjs"
+  }
+}
