@@ -11,7 +11,7 @@
  * finish only the smallest safe verifiable unit and prepare an honest Budget
  * Stop + root `CHECKPOINT.md` with one Exact Resume Point.
  */
-import { readConfigValue } from './skill-provider.js'
+import { isPluginEnabled, readConfigValue } from './skill-provider.js'
 
 function normalizeGoalSnapshot(goal) {
   if (!goal || typeof goal !== 'object' || goal.phase !== 'active') return null
@@ -121,6 +121,7 @@ function registerGoalBridgeWithServices(ctx, config = {}) {
   }
 
   const renderSection = (assembleContext) => {
+    if (!isPluginEnabled(config)) return ''
     const enabled = Boolean(readConfigValue(config.goalBudgetBridge, true))
     if (!enabled) return ''
     const warnAt = Math.max(1, Number(readConfigValue(config.budgetWarningRemaining, 2)) || 2)

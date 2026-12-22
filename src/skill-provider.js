@@ -75,6 +75,16 @@ export function readConfigValue(field, fallback) {
 }
 
 /**
+ * Resolve the plugin-wide master enable switch (`config.enabled`, default `true`).
+ * Honored by both the bundled SkillProvider and all runtime guards.
+ * @param {object} [config]
+ * @returns {boolean}
+ */
+export function isPluginEnabled(config) {
+  return Boolean(readConfigValue(config?.enabled, true))
+}
+
+/**
  * Create the Cordis SkillProvider for LoopPilot.
  * @param {object} [config]
  */

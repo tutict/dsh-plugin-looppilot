@@ -6,7 +6,7 @@ English | [简体中文](README.zh-CN.md)
 
 **Official DeepSeek Harness (`dsh`) plugin bundle for [LoopPilot](https://github.com/tutict/LoopPilot).**
 
-Brings LoopPilot's pure 79-file runtime protocol into DeepSeek Harness via Cordis (`ctx.skills`) **plus** four optional, hot-configurable Cordis runtime guards that enforce core execution-control invariants directly in the agent lifecycle.
+Brings LoopPilot's pure 79-file runtime protocol into DeepSeek Harness via Cordis (`ctx.skills`) **plus** four optional, hot-configurable Cordis advisory runtime guardrails wired into the agent lifecycle and tool pipeline.
 
 - **Zero build step:** shipped as pure ESM JavaScript (no TypeScript `prepare` build script required when installed from GitHub with `pnpm >= 10`).
 - **Single source of truth:** bundles the exact 79 pure-runtime files synced from upstream `tutict/LoopPilot` (`assets/loop-pilot/upstream-pin.json`), keeping tests and evaluation corpora out of installs.
@@ -43,14 +43,18 @@ dsh --profile demo --patch ./looppilot.patch.yml --dump-config
 - Registers `loop-pilot` (`modelInvocable: true`, `userInvocable: true`) and optional `/lp` alias (`userInvocable: true`) at `BUNDLED_SKILL_RANK` (`600`).
 - Exposes all 79 pure-runtime files via `resourceBase` so DSH loads `docs/diagnosis-and-verification-methods.md`, `docs/architecture-evolution-and-anti-decay.md`, `docs/full-loop-quickstart.md`, `.looppilot/ADR-TEMPLATE.md`, and `examples/full-loop-walkthrough.md` on demand.
 
-### 2. Optional Cordis Runtime Guards
+### 2. Optional Cordis Advisory Runtime Guardrails
+
+Setting `enabled: false` disables both the bundled SkillProvider and all four runtime guardrails.
 
 | Guard | Cordis Hook | Behavior | Default |
 | --- | --- | --- | --- |
-| **Repeat-Failure Circuit Breaker** | `tools/result` + `tools/pre-execute` + `ctx.systemPrompt` | Tracks consecutive identical failing tool calls; injects root-cause diagnosis notice at threshold (and blocks unchanged repeats in `strict` mode) | `repeatFailureMode: 'nudge'`, `repeatFailureThreshold: 2` |
-| **Verification-Before-Stop** | `tools/result` + `agent/turn-stopping` | If files were mutated since the last observed test/build/lint check, steers once before turn close to verify or disclose the gap (capped at 1 nudge/turn) | `stopEvidenceMode: 'nudge'` |
-| **High-Risk Shell Authority** | `tools/pre-execute` -> `ctx.approval` | Escalates outward/irreversible commands (`git push`, `git reset --hard`, `git clean -f`, `gh release create`, `npm/pnpm publish`) to DSH's native approval prompt | `highRiskShellGuard: 'ask'` |
+| **Repeat-Failure Circuit Breaker** | `tools/result` + `tools/pre-execute` + `ctx.systemPrompt` | Tracks consecutive identical failing tool calls per signature (including non-zero shell exits; ignores infra/abort errors; retains counts across unrelated read-only calls and clears on same-signature pass or material workspace edits); injects root-cause diagnosis notice at threshold (and blocks unchanged repeats in `strict` mode) | `repeatFailureMode: 'nudge'`, `repeatFailureThreshold: 2` |
+| **Verification-Before-Stop** | `tools/result` + `agent/turn-stopping` | Tracks file mutations (`write`/`edit`/`apply_patch`/`str_replace_editor` non-`view`/mutating shell commands) and passing verification commands via shell tokenization (never counting failed checks, background jobs, or quoted strings like `echo "npm test"` as verified); steers once before turn close if unverified (capped at 1 nudge/turn) | `stopEvidenceMode: 'nudge'` |
+| **High-Risk Shell Authority** | `tools/pre-execute` -> `ctx.approval` | Escalates outward/irreversible shell commands (`git push`, `git reset --hard`, `git clean -f`, `gh release create`, `npm/pnpm publish`) to DSH's native approval prompt without falsely flagging quoted text | `highRiskShellGuard: 'ask'` |
 | **Native Goal Budget Bridge** | `ctx.goals.get(agent)` + `agent/inbox/claimed` + `session/event` + `ctx.systemPrompt` | Reads live Goal round progress (including resumed sessions) and warns when an active DSH Goal approaches `maxGoalRounds` to prepare an honest `Budget Stop` and root `CHECKPOINT.md` | `goalBudgetBridge: true`, `budgetWarningRemaining: 2` |
+
+> **Scope & Limitations:** This plugin is a **bundled protocol distributor + advisory runtime guardrail layer**, not a full semantic enforcement engine. Tool-lifecycle hooks can catch unchanged failure loops, missing/failing checks after edits, unapproved high-risk shell commands, and approaching Goal round caps, but they cannot semantically verify whether test assertions cover every acceptance criterion or whether the final report includes all protocol sections — those still rely on the model following the bundled LoopPilot protocol.
 
 ## Upstream Sync & Testing
 

@@ -19,7 +19,8 @@ import { registerGoalBridge } from './goal-bridge.js'
 export const name = 'looppilot'
 
 // Cordis 4.2.1 treats every key of an inject map as a required service name.
-// Only `skills` is required; optional services are resolved with `ctx.get()`.
+// Only `skills` is required; optional services (`systemPrompt`, `goals`) are
+// deferred via `ctx.inject()` so they activate cleanly on fresh DSH startup.
 export const inject = ['skills']
 
 export const DEFAULT_CONFIG = Object.freeze({

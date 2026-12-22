@@ -2,10 +2,16 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 
 import { apply } from '../src/index.js'
-import { registerRepeatFailureGuard } from '../src/guards/repeat-failure.js'
+import {
+  isFailedToolResult,
+  isInfrastructureToolFailure,
+  registerRepeatFailureGuard,
+} from '../src/guards/repeat-failure.js'
 import {
   STOP_EVIDENCE_SOURCE_KIND,
   createStopEvidenceMessage,
+  isMutatingTool,
+  isVerificationCall,
   registerStopEvidenceGuard,
 } from '../src/guards/stop-evidence.js'
 import { registerAuthorityHintGuard } from '../src/guards/authority-hint.js'
@@ -131,17 +137,66 @@ test('repeat-failure guard nudges on threshold and denies unchanged repeat in st
   assert.equal(denied.kind, 'deny')
   assert.match(denied.reason, /unchanged repeat/i)
 
-  // Materially different command is allowed
+  // Materially different read-only command is allowed, and succeeding on an UNRELATED
+  // read-only call MUST NOT clear the repeat-failure state for the original failing call!
+  const unrelatedRead = { name: 'read', arguments: { path: 'other.js' }, agent: { id: 'a1' } }
+  assert.deepEqual(await harness.runPreExecute(unrelatedRead), { kind: 'allow' })
+  harness.emit('tools/result', unrelatedRead, { isError: false })
+  assert.match(section.text({ agent: { id: 'a1' } }), /failed 2 consecutive times/i)
+  const stillDenied = await harness.runPreExecute(exec)
+  assert.equal(stillDenied.kind, 'deny')
+
+  // Materially different verification command is allowed, but still does not clear `pytest`
   const changed = { name: 'bash', arguments: { command: 'pytest -k parser' }, agent: { id: 'a1' } }
   assert.deepEqual(await harness.runPreExecute(changed), { kind: 'allow' })
-
-  // Passing run clears the notice
   harness.emit('tools/result', changed, { isError: false })
+  assert.equal((await harness.runPreExecute(exec)).kind, 'deny')
+
+  // A successful material workspace edit clears prior failure state so re-running `pytest` is allowed
+  const editCall = { name: 'edit', arguments: { path: 'app.py' }, agent: { id: 'a1' } }
+  harness.emit('tools/result', editCall, { isError: false })
   assert.equal(section.text({ agent: { id: 'a1' } }), '')
   assert.equal(section.text(), '')
+  assert.deepEqual(await harness.runPreExecute(exec), { kind: 'allow' })
 })
 
-test('stop-evidence guard nudges once with a valid DSH UserMessage when files mutated without verification, and stays silent when verified', () => {
+test('repeat-failure detects DSH non-zero shell exits, clears on same-signature success, and ignores infra errors', async () => {
+  const harness = createMockCtx()
+  registerRepeatFailureGuard(harness.ctx, {
+    repeatFailureMode: 'strict',
+    repeatFailureThreshold: 2,
+  })
+  const section = harness.sections.get('looppilot:repeat-failure')
+  const cmd = { name: 'bash', arguments: { command: 'npm test' }, agent: { id: 'a-shell' } }
+
+  // Infrastructure/abort/sandbox-runner failures must NOT count as unchanged business retries
+  const abortedResult = { isError: true, error: { message: 'aborted', info: { name: 'AbortError', code: 'ABORTED' } } }
+  const runnerFailedResult = { isError: false, value: { kind: 'foreground', exitCode: 1, sandbox: { mode: 'strict', denied: false, runnerFailed: true } } }
+  assert.equal(isInfrastructureToolFailure(abortedResult), true)
+  assert.equal(isInfrastructureToolFailure(runnerFailedResult), true)
+  harness.emit('tools/result', cmd, abortedResult)
+  harness.emit('tools/result', cmd, runnerFailedResult)
+  assert.equal(section.text({ agent: { id: 'a-shell' } }), '')
+  assert.deepEqual(await harness.runPreExecute(cmd), { kind: 'allow' })
+
+  // Real DSH bash non-zero exits carry isError: false + value.exitCode !== 0 (or [exit code: N] marker)
+  const nonZeroStructured = { isError: false, value: { kind: 'foreground', exitCode: 1, timedOut: false, signal: null } }
+  const nonZeroMarker = { isError: false, content: [{ type: 'text', text: 'FAIL\n[exit code: 1]' }] }
+  assert.equal(isFailedToolResult(nonZeroStructured), true)
+  assert.equal(isFailedToolResult(nonZeroMarker), true)
+
+  harness.emit('tools/result', cmd, nonZeroStructured)
+  harness.emit('tools/result', cmd, nonZeroMarker)
+  assert.match(section.text({ agent: { id: 'a-shell' } }), /failed 2 consecutive times/i)
+  assert.equal((await harness.runPreExecute(cmd)).kind, 'deny')
+
+  // Succeeding on the exact same signature clears it
+  harness.emit('tools/result', cmd, { isError: false, value: { kind: 'foreground', exitCode: 0 } })
+  assert.equal(section.text({ agent: { id: 'a-shell' } }), '')
+  assert.deepEqual(await harness.runPreExecute(cmd), { kind: 'allow' })
+})
+
+test('stop-evidence guard nudges once with a valid DSH UserMessage when files mutated without passing verification', () => {
   const harness = createMockCtx()
   registerStopEvidenceGuard(harness.ctx, { stopEvidenceMode: 'nudge' })
 
@@ -153,7 +208,7 @@ test('stop-evidence guard nudges once with a valid DSH UserMessage when files mu
     },
   }
 
-  // Edit without running verification -> nudges once at turn-stopping
+  // Turn 1: Edit without running verification -> nudges once at turn-stopping
   harness.emit('tools/result', { name: 'edit', arguments: { path: 'app.js' }, agent }, { isError: false })
   harness.emit('agent/turn-stopping', { agent, turn: 1 })
   assert.equal(steered.length, 1)
@@ -164,9 +219,9 @@ test('stop-evidence guard nudges once with a valid DSH UserMessage when files mu
   harness.emit('agent/turn-stopping', { agent, turn: 1 })
   assert.equal(steered.length, 1)
 
-  // Turn 2: edit -> run test -> stop -> zero nudge
+  // Turn 2: edit -> PASSING test -> stop -> zero nudge
   harness.emit('tools/result', { name: 'edit', arguments: { path: 'app.js' }, agent }, { isError: false })
-  harness.emit('tools/result', { name: 'bash', arguments: { command: 'npm test' }, agent }, { isError: false })
+  harness.emit('tools/result', { name: 'bash', arguments: { command: 'npm test' }, agent }, { isError: false, value: { kind: 'foreground', exitCode: 0 } })
   harness.emit('agent/turn-stopping', { agent, turn: 2 })
   assert.equal(steered.length, 1)
 
@@ -177,12 +232,121 @@ test('stop-evidence guard nudges once with a valid DSH UserMessage when files mu
   assert.equal(steered.length, 2)
   assertValidDshUserMessage(steered[1])
   assert.notEqual(steered[0].id, steered[1].id)
+
+  // Turn 4: edit -> FAILED npm test (both isError: true and real DSH exitCode: 1) MUST NOT count as verified!
+  harness.emit('tools/result', { name: 'edit', arguments: { path: 'app.js' }, agent }, { isError: false })
+  harness.emit(
+    'tools/result',
+    { name: 'bash', arguments: { command: 'npm test' }, agent },
+    { isError: false, value: { kind: 'foreground', exitCode: 1, timedOut: false, signal: null } },
+  )
+  harness.emit('agent/turn-stopping', { agent, turn: 4 })
+  assert.equal(steered.length, 3)
+  assertValidDshUserMessage(steered[2])
+  assert.match(steered[2].content[0].text, /verification check failed/i)
+  harness.emit('agent/turn-stopping', { agent, turn: 4 })
+
+  // Turn 5: edit -> background/promoted verification still running MUST NOT count as verified!
+  harness.emit('tools/result', { name: 'edit', arguments: { path: 'app.js' }, agent }, { isError: false })
+  harness.emit(
+    'tools/result',
+    { name: 'bash', arguments: { command: 'npm test' }, agent },
+    { isError: false, value: { kind: 'promoted', jobId: 'j1', timeoutMs: 5000, output: '' } },
+  )
+  harness.emit('agent/turn-stopping', { agent, turn: 5 })
+  assert.equal(steered.length, 4)
+  harness.emit('agent/turn-stopping', { agent, turn: 5 })
 })
 
-test('stop-evidence message satisfies DSH checkSessionLog when @deepseek-ai/dsh-session is available', async () => {
-  const msg = createStopEvidenceMessage()
-  assertValidDshUserMessage(msg)
+test('stop-evidence accurately classifies shell verification/mutation segments and str_replace_editor', () => {
+  // False-positive verification cases: quoted strings, commit messages, comments, grep
+  for (const cmd of [
+    'echo "npm test"',
+    "echo 'pytest -q'",
+    'git commit -m "fix: make npm test pass"',
+    '# npm test',
+    'cat package.json | grep vitest',
+    'Write-Output "cargo test"',
+  ]) {
+    assert.equal(isVerificationCall({ name: 'bash', arguments: { command: cmd } }), false, `must NOT treat as verification: ${cmd}`)
+  }
 
+  // True-positive verification cases
+  for (const cmd of [
+    'npm test',
+    'CI=1 pnpm run typecheck',
+    'node --test tests/*.test.mjs',
+    'python -m pytest -q',
+    'uv run ruff check .',
+    'git -C repo diff --check',
+    'cargo clippy --all-targets',
+  ]) {
+    assert.equal(isVerificationCall({ name: 'bash', arguments: { command: cmd } }), true, `expected verification: ${cmd}`)
+  }
+
+  // str_replace_editor: view is read-only; str_replace / create / insert are mutating
+  assert.equal(isMutatingTool({ name: 'str_replace_editor', arguments: { command: 'view', path: '/a.js' } }), false)
+  assert.equal(isMutatingTool({ name: 'str_replace_editor', arguments: { command: 'str_replace', path: '/a.js' } }), true)
+  assert.equal(isMutatingTool({ name: 'str_replace_editor', arguments: { command: 'create', path: '/a.js' } }), true)
+
+  // Shell mutations vs non-mutating shell commands
+  for (const cmd of [
+    'Set-Content -Path app.js -Value "hello"',
+    'Get-Content a.txt | Out-File b.txt',
+    "sed -i 's/foo/bar/' app.js",
+    'echo "hi" > out.txt',
+    'echo "hi" >> out.txt',
+  ]) {
+    assert.equal(isMutatingTool({ name: 'pwsh', arguments: { command: cmd } }), true, `expected shell mutation: ${cmd}`)
+  }
+  for (const cmd of [
+    'echo "a > b"',
+    'npm test 2>/dev/null',
+    'Get-Content app.js',
+    "sed 's/foo/bar/' app.js",
+  ]) {
+    assert.equal(isMutatingTool({ name: 'pwsh', arguments: { command: cmd } }), false, `must NOT treat as shell mutation: ${cmd}`)
+  }
+
+  // End-to-end guard behavior for echo "npm test", str_replace_editor, shell mutation, and compound ordering
+  const harness = createMockCtx()
+  registerStopEvidenceGuard(harness.ctx, { stopEvidenceMode: 'nudge' })
+  const steered = []
+  const agent = { id: 'a-parse', steer: (m) => steered.push(m) }
+
+  // str_replace_editor str_replace + echo "npm test" -> still unverified -> nudges!
+  harness.emit('tools/result', { name: 'str_replace_editor', arguments: { command: 'str_replace', path: '/app.js' }, agent }, { isError: false })
+  harness.emit('tools/result', { name: 'bash', arguments: { command: 'echo "npm test"' }, agent }, { isError: false })
+  harness.emit('agent/turn-stopping', { agent, turn: 1 })
+  assert.equal(steered.length, 1)
+  harness.emit('agent/turn-stopping', { agent, turn: 1 })
+
+  // Shell Set-Content without verification -> nudges!
+  harness.emit('tools/result', { name: 'pwsh', arguments: { command: 'Set-Content app.js "const x = 1"' }, agent }, { isError: false })
+  harness.emit('agent/turn-stopping', { agent, turn: 2 })
+  assert.equal(steered.length, 2)
+  harness.emit('agent/turn-stopping', { agent, turn: 2 })
+
+  // Compound: mutate THEN pass verification -> clean stop, no nudge
+  harness.emit('tools/result', { name: 'bash', arguments: { command: "sed -i 's/1/2/' app.js && node --test" }, agent }, { isError: false })
+  harness.emit('agent/turn-stopping', { agent, turn: 3 })
+  assert.equal(steered.length, 2)
+
+  // Compound: verify THEN mutate -> late mutation invalidates verification -> nudges!
+  harness.emit('tools/result', { name: 'bash', arguments: { command: 'node --test && echo done > stamp.txt' }, agent }, { isError: false })
+  harness.emit('agent/turn-stopping', { agent, turn: 4 })
+  assert.equal(steered.length, 3)
+})
+
+test('stop-evidence message satisfies DSH UserMessage schema invariants', () => {
+  assertValidDshUserMessage(createStopEvidenceMessage())
+  const failedMsg = createStopEvidenceMessage({ verificationFailed: true })
+  assertValidDshUserMessage(failedMsg)
+  assert.match(failedMsg.content[0].text, /verification check failed/i)
+})
+
+test('stop-evidence message passes real @deepseek-ai/dsh-session checkSessionLog()', async (t) => {
+  const msg = createStopEvidenceMessage()
   const sessionEvent = {
     type: 'user/message',
     seq: 0,
@@ -191,31 +355,35 @@ test('stop-evidence message satisfies DSH checkSessionLog when @deepseek-ai/dsh-
     surfaceOp: 'append',
   }
 
+  const explicitModule = process.env.DSH_SESSION_MODULE
+  const requireReal = Boolean(explicitModule) || process.env.REQUIRE_DSH_SESSION === '1'
+  const specifier = explicitModule || '@deepseek-ai/dsh-session'
   let sessionMod = null
-  const specifier = process.env.DSH_SESSION_MODULE || '@deepseek-ai/dsh-session'
   try {
     sessionMod = await import(specifier)
-  } catch {
-    // Zero-dependency CI environment does not install @deepseek-ai/dsh-session
+  } catch (err) {
+    if (requireReal) {
+      throw err
+    }
+    t.skip('@deepseek-ai/dsh-session not installed; set DSH_SESSION_MODULE or REQUIRE_DSH_SESSION=1 to run real checkSessionLog()')
     return
   }
 
-  if (typeof sessionMod?.checkSessionLog === 'function') {
-    const sessionId = 'looppilot-regression-session'
-    const result = sessionMod.checkSessionLog(
-      sessionId,
-      {
-        version: sessionMod.SESSION_FORMAT_VERSION ?? 4,
-        id: sessionId,
-        createdAt: Date.now(),
-        isSeeded: false,
-      },
-      [sessionEvent],
-    )
-    assert.equal(result.events.length, 1)
-    assert.equal(result.events[0].data.role, 'user')
-    assert.equal(result.events[0].data.source.kind, STOP_EVIDENCE_SOURCE_KIND)
-  }
+  assert.equal(typeof sessionMod?.checkSessionLog, 'function', 'dsh-session must export checkSessionLog()')
+  const sessionId = 'looppilot-regression-session'
+  const result = sessionMod.checkSessionLog(
+    sessionId,
+    {
+      version: sessionMod.SESSION_FORMAT_VERSION ?? 4,
+      id: sessionId,
+      createdAt: Date.now(),
+      isSeeded: false,
+    },
+    [sessionEvent],
+  )
+  assert.equal(result.events.length, 1)
+  assert.equal(result.events[0].data.role, 'user')
+  assert.equal(result.events[0].data.source.kind, STOP_EVIDENCE_SOURCE_KIND)
 })
 
 test('authority-hint guard asks on high-risk shell commands and allows ordinary local commands', async () => {
@@ -246,6 +414,19 @@ test('authority-hint guard asks on high-risk shell commands and allows ordinary 
     await harness.runPreExecute({ name: 'write', arguments: { content: 'git push origin main' } }),
     { kind: 'allow' },
   )
+
+  // Quoted strings mentioning high-risk commands must NOT falsely trigger approval
+  for (const safeCmd of [
+    'echo "git push origin main"',
+    'git commit -m "avoid npm publish until verified"',
+    '# git reset --hard',
+  ]) {
+    assert.deepEqual(
+      await harness.runPreExecute({ name: 'bash', arguments: { command: safeCmd } }),
+      { kind: 'allow' },
+      `must NOT ask for quoted/commented command: ${safeCmd}`,
+    )
+  }
 })
 
 test('goal-bridge reads live ctx.goals.get(agent) across rounds, session resume, claimed rounds, and isolates agents', () => {
@@ -455,6 +636,66 @@ test('prompt sections defer until optional services are injected on a fresh star
     sections.get('looppilot:goal-budget').text({ agent: { id: 'fresh-agent' } }),
     /8\/10 rounds started; 2 remaining/,
   )
+})
+
+test('config.enabled: false disables all runtime guards (both static and Volatile hot-toggle)', async () => {
+  let enabled = false
+  const config = {
+    enabled: { get: () => enabled },
+    repeatFailureMode: 'strict',
+    repeatFailureThreshold: 2,
+    stopEvidenceMode: 'nudge',
+    highRiskShellGuard: 'ask',
+    goalBudgetBridge: true,
+    budgetWarningRemaining: 2,
+  }
+
+  const harness = createMockCtx()
+  harness.ctx.goals = {
+    get() {
+      return {
+        id: 'g-en',
+        revision: 1,
+        objective: 'Check master switch',
+        phase: 'active',
+        roundsStarted: 9,
+        maxGoalRounds: 10,
+      }
+    },
+  }
+
+  apply(harness.ctx, config)
+
+  const steered = []
+  const agent = { id: 'a-disabled', steer: (m) => steered.push(m) }
+  const failExec = { name: 'bash', arguments: { command: 'pytest' }, agent }
+
+  // With enabled = false, every guard must be completely inactive
+  harness.emit('tools/result', failExec, { isError: true })
+  harness.emit('tools/result', failExec, { isError: true })
+  assert.equal(harness.sections.get('looppilot:repeat-failure').text({ agent }), '')
+  assert.deepEqual(await harness.runPreExecute(failExec), { kind: 'allow' })
+
+  harness.emit('tools/result', { name: 'edit', arguments: { path: 'a.js' }, agent }, { isError: false })
+  harness.emit('agent/turn-stopping', { agent, turn: 1 })
+  assert.equal(steered.length, 0)
+
+  assert.deepEqual(
+    await harness.runPreExecute({ name: 'bash', arguments: { command: 'git push origin main' } }),
+    { kind: 'allow' },
+  )
+  assert.equal(harness.sections.get('looppilot:goal-budget').text({ agent }), '')
+
+  // Hot-enabling via Volatile re-activates all guards immediately
+  enabled = true
+  assert.match(harness.sections.get('looppilot:goal-budget').text({ agent }), /9\/10 rounds started/)
+  assert.equal(
+    (await harness.runPreExecute({ name: 'bash', arguments: { command: 'git push origin main' } })).kind,
+    'ask',
+  )
+  harness.emit('tools/result', { name: 'edit', arguments: { path: 'a.js' }, agent }, { isError: false })
+  harness.emit('agent/turn-stopping', { agent, turn: 2 })
+  assert.equal(steered.length, 1)
 })
 
 test('apply() degrades gracefully when optional services (systemPrompt, goals) are absent and disposes cleanly', () => {
