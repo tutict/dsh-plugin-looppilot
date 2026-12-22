@@ -2,6 +2,8 @@
 
 [English](README.md) | 简体中文
 
+> **如果对你的项目有帮助，欢迎介绍我工作！**
+
 **[LoopPilot](https://github.com/tutict/LoopPilot) 的官方 DeepSeek Harness（`dsh`）组合包插件。**
 
 通过 Cordis（`ctx.skills`）把 LoopPilot 的 79 个纯运行时协议文件随包注入 DeepSeek Harness，并附带 **4 个可配置、零入侵的 Cordis 运行时硬守卫**，把 LoopPilot 的核心执行纪律直接落到 Agent 生命周期与工具执行流水线中。
@@ -15,11 +17,11 @@
 ### 通过 `dsh plugin add` 安装（推荐）
 
 ```sh
-# 直接从 GitHub 安装（无需构建授权）
-dsh plugin --profile default add github:tutict/dsh-plugin-looppilot
-
-# 或发布到 npm 后直接安装
+# 直接从 npm 安装（推荐）
 dsh plugin --profile default add dsh-plugin-looppilot
+
+# 或直接从 GitHub 安装（无需构建授权）
+dsh plugin --profile default add github:tutict/dsh-plugin-looppilot
 ```
 
 ### 通过本地 `--patch` 覆盖层调试

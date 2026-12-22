@@ -2,6 +2,8 @@
 
 English | [简体中文](README.zh-CN.md)
 
+> **If this plugin helps your project, referrals and job opportunities are very welcome — feel free to reach out! / 如果对你的项目有帮助，欢迎介绍我工作！**
+
 **Official DeepSeek Harness (`dsh`) plugin bundle for [LoopPilot](https://github.com/tutict/LoopPilot).**
 
 Brings LoopPilot's pure 79-file runtime protocol into DeepSeek Harness via Cordis (`ctx.skills`) **plus** four optional, hot-configurable Cordis runtime guards that enforce core execution-control invariants directly in the agent lifecycle.
@@ -15,11 +17,11 @@ Brings LoopPilot's pure 79-file runtime protocol into DeepSeek Harness via Cordi
 ### Via `dsh plugin add` (recommended)
 
 ```sh
-# From GitHub (zero build approval needed)
-dsh plugin --profile default add github:tutict/dsh-plugin-looppilot
-
-# Or once published to npm
+# From npm (recommended)
 dsh plugin --profile default add dsh-plugin-looppilot
+
+# Or directly from GitHub (zero build approval needed)
+dsh plugin --profile default add github:tutict/dsh-plugin-looppilot
 ```
 
 ### Via local `--patch` overlay (for development / testing)
