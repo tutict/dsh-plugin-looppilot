@@ -51,14 +51,38 @@ export function registerRepeatFailureGuard(ctx, config = {}) {
 
   /** @type {Map<string, { sig: string, count: number, toolName: string }>} */
   const stateByAgent = new Map()
-  let activePromptNotice = ''
   const disposers = []
+
+  const formatNotice = (stuck) =>
+    `[LoopPilot Repeat-Failure Guard] Tool \`${stuck.toolName}\` failed ${stuck.count} consecutive times with identical arguments. ` +
+    'Stop repeating the unchanged call: inspect the complete error/traceback output, isolate the root cause, ' +
+    'change inputs/assumptions/strategy, or report Blocked/Budget Stop honestly.'
+
+  const renderNotice = (assembleContext) => {
+    const mode = readConfigValue(config.repeatFailureMode, 'nudge')
+    if (mode === 'off') return ''
+    const threshold = Math.max(1, Number(readConfigValue(config.repeatFailureThreshold, 2)) || 2)
+    const agentId =
+      assembleContext?.agent?.id !== undefined
+        ? String(assembleContext.agent.id)
+        : assembleContext?.session?.id !== undefined
+          ? String(assembleContext.session.id)
+          : null
+
+    if (agentId !== null) {
+      const entry = stateByAgent.get(agentId)
+      return entry && entry.count >= threshold ? formatNotice(entry) : ''
+    }
+
+    const stuck = [...stateByAgent.values()].find((entry) => entry.count >= threshold)
+    return stuck ? formatNotice(stuck) : ''
+  }
 
   if (ctx.systemPrompt && typeof ctx.systemPrompt.section === 'function') {
     const disposeSection = ctx.systemPrompt.section({
       name: 'looppilot:repeat-failure',
       order: 620,
-      text: () => activePromptNotice,
+      text: renderNotice,
       interpolate: false,
       replacement: 'LoopPilot repeat-failure diagnostic state updated.',
       retirement: 'LoopPilot repeat-failure diagnostic notice cleared.',
@@ -66,25 +90,9 @@ export function registerRepeatFailureGuard(ctx, config = {}) {
     if (typeof disposeSection === 'function') disposers.push(disposeSection)
   }
 
-  const refreshNotice = (threshold) => {
-    const stuck = [...stateByAgent.values()].find((entry) => entry.count >= threshold)
-    if (!stuck) {
-      activePromptNotice = ''
-      return
-    }
-    activePromptNotice =
-      `[LoopPilot Repeat-Failure Guard] Tool \`${stuck.toolName}\` failed ${stuck.count} consecutive times with identical arguments. ` +
-      'Stop repeating the unchanged call: inspect the complete error/traceback output, isolate the root cause, ' +
-      'change inputs/assumptions/strategy, or report Blocked/Budget Stop honestly.'
-  }
-
   const offResult = ctx.on('tools/result', (exec, result) => {
     const mode = readConfigValue(config.repeatFailureMode, 'nudge')
-    if (mode === 'off') {
-      activePromptNotice = ''
-      return
-    }
-    const threshold = Math.max(1, Number(readConfigValue(config.repeatFailureThreshold, 2)) || 2)
+    if (mode === 'off') return
     const agentKey = getAgentKey(exec)
     const sig = fingerprintToolCall(exec)
 
@@ -102,7 +110,6 @@ export function registerRepeatFailureGuard(ctx, config = {}) {
     } else {
       stateByAgent.delete(agentKey)
     }
-    refreshNotice(threshold)
   })
   if (typeof offResult === 'function') disposers.push(offResult)
 
@@ -128,8 +135,12 @@ export function registerRepeatFailureGuard(ctx, config = {}) {
   })
   if (typeof offPre === 'function') disposers.push(offPre)
 
+  const offDisposed = ctx.on('agent/disposed', (payload) => {
+    stateByAgent.delete(String(payload?.agent?.id ?? 'default'))
+  })
+  if (typeof offDisposed === 'function') disposers.push(offDisposed)
+
   return () => {
-    activePromptNotice = ''
     stateByAgent.clear()
     for (const d of disposers.reverse()) d()
   }

@@ -50,7 +50,7 @@ dsh --profile demo --patch ./looppilot.patch.yml --dump-config
 | **Repeat-Failure Circuit Breaker** | `tools/result` + `tools/pre-execute` + `ctx.systemPrompt` | Tracks consecutive identical failing tool calls; injects root-cause diagnosis notice at threshold (and blocks unchanged repeats in `strict` mode) | `repeatFailureMode: 'nudge'`, `repeatFailureThreshold: 2` |
 | **Verification-Before-Stop** | `tools/result` + `agent/turn-stopping` | If files were mutated since the last observed test/build/lint check, steers once before turn close to verify or disclose the gap (capped at 1 nudge/turn) | `stopEvidenceMode: 'nudge'` |
 | **High-Risk Shell Authority** | `tools/pre-execute` -> `ctx.approval` | Escalates outward/irreversible commands (`git push`, `git reset --hard`, `git clean -f`, `gh release create`, `npm/pnpm publish`) to DSH's native approval prompt | `highRiskShellGuard: 'ask'` |
-| **Native Goal Budget Bridge** | `ctx.goals` (`goal/changed`) + `ctx.systemPrompt` | Warns when an active DSH Goal approaches `maxGoalRounds` to prepare an honest `Budget Stop` and root `CHECKPOINT.md` | `goalBudgetBridge: true`, `budgetWarningRemaining: 2` |
+| **Native Goal Budget Bridge** | `ctx.goals.get(agent)` + `agent/inbox/claimed` + `session/event` + `ctx.systemPrompt` | Reads live Goal round progress (including resumed sessions) and warns when an active DSH Goal approaches `maxGoalRounds` to prepare an honest `Budget Stop` and root `CHECKPOINT.md` | `goalBudgetBridge: true`, `budgetWarningRemaining: 2` |
 
 ## Upstream Sync & Testing
 
@@ -64,7 +64,9 @@ npm test
 
 ## Compatibility Note
 
-DeepSeek Harness is in developer preview (`0.3.x`, Node `>=22`). Verified locally with `node --test` (unit tests) and `@deepseek-ai/dsh@0.3.0-rc.4 --dump-config`; live multi-turn LLM execution inside a running DSH Web/Desktop session should be tested against your target DSH release.
+DeepSeek Harness is in developer preview (`0.3.x`, Node `>=22`). Verified locally against `@deepseek-ai/dsh@0.3.0-rc.4` contracts (including `dsh-session` `checkSessionLog()` validation for `stop-evidence` steered `UserMessage`s using producer source kind `'looppilot-stop-evidence'`, and live `ctx.goals.get(agent)` projection reads).
+
+> **Note on `@deepseek-ai/dsh-repeat-tool-reminder`:** `dsh-base` (`0.3.0-rc.4`) includes `@deepseek-ai/dsh-repeat-tool-reminder` (advisory reminders on 3/5/8 identical calls). LoopPilot's `repeat-failure` guard tracks consecutive *failing* calls (default threshold `2`) and adds optional hard-blocking in `strict` mode. If you prefer to avoid overlapping reminders, set `repeatFailureMode: 'strict'` (for hard-blocking unchanged failing repeats) or `repeatFailureMode: 'off'` (to rely solely on DSH's built-in reminder).
 
 ## License
 

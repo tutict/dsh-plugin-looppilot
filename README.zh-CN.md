@@ -50,7 +50,7 @@ dsh --profile demo --patch ./looppilot.patch.yml --dump-config
 | **重复失败熔断器** | `tools/result` + `tools/pre-execute` + `ctx.systemPrompt` | 追踪连续完全相同的失败工具调用；达阈值后注入根因诊断提示，`strict` 模式下直接拒绝原样重复 | `repeatFailureMode: 'nudge'`，`repeatFailureThreshold: 2` |
 | **完工证据守卫** | `tools/result` + `agent/turn-stopping` | 本轮改了文件却未运行任何测试/构建/静态检查时，在停机前温和提醒 1 次（每轮上限 1 次，防死循环） | `stopEvidenceMode: 'nudge'` |
 | **高危边界守卫** | `tools/pre-execute` -> `ctx.approval` | 对 `git push`、`git reset --hard`、`git clean -f`、`gh release create`、`npm/pnpm publish` 返回 `ask` 交由 DSH 原生审批弹窗 | `highRiskShellGuard: 'ask'` |
-| **原生 Goal 预算协同** | `ctx.goals`（`goal/changed`）+ `ctx.systemPrompt` | 活跃 Goal 逼近 `maxGoalRounds` 上限时动态提醒收敛交付、准备 `Budget Stop` 与根 `CHECKPOINT.md` | `goalBudgetBridge: true`，`budgetWarningRemaining: 2` |
+| **原生 Goal 预算协同** | `ctx.goals.get(agent)` + `agent/inbox/claimed` + `session/event` + `ctx.systemPrompt` | 实时读取活跃 Goal 轮次进度（含会话恢复），逼近 `maxGoalRounds` 上限时动态提醒收敛交付、准备 `Budget Stop` 与根 `CHECKPOINT.md` | `goalBudgetBridge: true`，`budgetWarningRemaining: 2` |
 
 ## 同步上游与本地测试
 
@@ -64,7 +64,9 @@ npm test
 
 ## 兼容性说明
 
-DeepSeek Harness 当前处于开发者预览阶段（`0.3.x`，Node `>=22`）。本插件已通过本地 `node --test` 单元测试及 `@deepseek-ai/dsh@0.3.0-rc.4 --dump-config` 配置层校验；在完整 DSH Web/Desktop 会话中的端到端大模型运行效果请以实际目标 DSH 版本实测为准。
+DeepSeek Harness 当前处于开发者预览阶段（`0.3.x`，Node `>=22`）。本插件已对齐 `@deepseek-ai/dsh@0.3.0-rc.4` 运行时契约（包含 `stop-evidence` 注入消息通过真实 `dsh-session` `checkSessionLog()` 校验且使用独立 producer source kind `'looppilot-stop-evidence'`，以及 `goal-bridge` 实时读取 `ctx.goals.get(agent)` 投影）。
+
+> **关于 `@deepseek-ai/dsh-repeat-tool-reminder` 的说明：** `dsh-base`（`0.3.0-rc.4`）已内置 `@deepseek-ai/dsh-repeat-tool-reminder`（在连续第 3/5/8 次相同调用时发出温和提醒）。LoopPilot 的 `repeat-failure` 守卫专注追踪连续**失败**调用（默认阈值 `2`），并在 `strict` 模式下支持硬拒绝。如需避免重复提示，可将 `repeatFailureMode` 设为 `'strict'`（仅在连续失败时硬拦截）或 `'off'`（完全交由 DSH 内置提醒）。
 
 ## 许可证
 

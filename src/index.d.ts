@@ -1,5 +1,11 @@
 export type VolatileOrValue<T> = T | { get(): T }
 
+export interface StopEvidenceMessageSource {
+  readonly kind: 'looppilot-stop-evidence'
+  readonly form: 'notice'
+  readonly summary: string
+}
+
 export interface LoopPilotPluginConfig {
   enabled?: VolatileOrValue<boolean>
   enableShortAlias?: VolatileOrValue<boolean>
