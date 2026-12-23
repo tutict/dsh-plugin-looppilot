@@ -32,6 +32,8 @@ modify files before confirming applicable rules. All edits remain subject to the
 instruction hierarchy and current authorization.
 
 - The nearest `AGENTS.md`: any change in this repository.
+- [`docs/protocol-constitution.md`](docs/protocol-constitution.md): before changing
+  any core protocol rule, to locate its Canonical Owner and Maintenance Validation checks.
 - [`SKILL.md`](SKILL.md): when the task selects, changes, or executes LoopPilot.
 - The host Goal, Plan, or Todo: when the host already has one. Update that Plan
   instead of creating a second one.

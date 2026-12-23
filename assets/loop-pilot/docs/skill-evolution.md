@@ -70,8 +70,10 @@ boundary. Use the host's isolated Git worktree mechanism on the current reposito
 do not edit the active checkout or loaded Skill. Capture the starting commit and
 active Skill digest in the review summary, not in the private signal entry.
 
-Before changing guidance, add a focused behavior scenario based on the abstract
-signal. State the prompt shape, expected behavior, and observable failure signals.
+Before changing guidance, check [`docs/protocol-constitution.md`](protocol-constitution.md#canonical-ownership-map)
+to locate the concept's Canonical Definition and Maintenance Validation checks, then
+add a focused behavior scenario based on the abstract signal. State the prompt shape,
+expected behavior, and observable failure signals.
 Make the smallest change that addresses the supported pattern. Keep implementation
 examples and evaluation cases separate from protocol rules when progressive
 disclosure can do so without hiding a core invariant. Evolution works in both

@@ -1,9 +1,9 @@
 {
   "upstreamRepository": "https://github.com/tutict/LoopPilot",
-  "ref": "v1.3.2",
-  "version": "1.3.2",
-  "commit": "fd478e775649d1ef36841f937ddb7eea0d3996fe",
-  "fileCount": 79,
-  "skillSha256": "1eb7d20ce0bc01a957ee62223384f79437035a7b4c90f14d13bdd52f1d786226",
-  "payloadSha256": "41663f2e290fb421f85b5b1095409458ecec2125440c242ae16762ff6890bb03"
+  "ref": "v1.4.1",
+  "version": "1.4.1",
+  "commit": "e70c72ae34a20a63695859c0f6687793457febf3",
+  "fileCount": 77,
+  "skillSha256": "bb50ec90b9fddd98909bcdf27ba20c95951fb01064992f118b27a4d4b345595e",
+  "payloadSha256": "3831277e8041a6b9d06f8a89fa630389e7a4f170dc3db0ccd4106e1d8aac8626"
 }

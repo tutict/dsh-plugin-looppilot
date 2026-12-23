@@ -45,7 +45,19 @@ claude plugin marketplace add tutict/LoopPilot
 claude plugin install loop-pilot@looppilot
 ```
 
-#### Option C: Pure 79-file runtime installer (zero Node.js / Python required, excludes repo tests & evaluations)
+#### Option C: DeepSeek Harness (`dsh`) official plugin ([`dsh-plugin-looppilot`](https://github.com/tutict/dsh-plugin-looppilot))
+
+Bundles the exact pure-runtime files via Cordis (`ctx.skills`) plus four optional runtime guards (repeat-failure circuit breaker, verification-before-stop, high-risk shell approval, and goal budget bridge):
+
+```bash
+# From npm (recommended)
+dsh plugin --profile default add dsh-plugin-looppilot
+
+# Or directly from GitHub
+dsh plugin --profile default add github:tutict/dsh-plugin-looppilot
+```
+
+#### Option D: Pure 77-file runtime installer (zero Node.js / Python required, excludes repo tests & evaluations)
 
 Clone this repository and run the native installer for your agent's skills directory:
 
@@ -69,7 +81,7 @@ Clone this repository and run the native installer for your agent's skills direc
 .\install.ps1 -Destination "$HOME\.claude\skills\loop-pilot"
 ```
 
-> **Packaging note:** Option A (`npx skills add`) copies the repository root (including `tests/` and `evaluations/`). Option C (`install.sh` / `install.ps1`) installs only the 79 pure-runtime files with SHA-256 receipts, backup/rollback, and clean uninstalls. For Codex Plugins (`.codex-plugin/plugin.json`), updates, status checks, and uninstalls, see the [Installation Guide](docs/installation.md).
+> **Packaging note:** Option A (`npx skills add`) copies the repository root (including `tests/` and `evaluations/`). Option C (`dsh-plugin-looppilot`) and Option D (`install.sh` / `install.ps1`) distribute only the pure-runtime files (`77` files in `v1.4.1`; Option D also adds SHA-256 receipts, backup/rollback, and clean uninstalls). For Codex Plugins (`.codex-plugin/plugin.json`), updates, status checks, and uninstalls, see the [Installation Guide](docs/installation.md).
 
 ### 2. Invoke It in a Task
 
@@ -161,11 +173,11 @@ Deep-dive references:
 
 ## Compatibility & Limits
 
-LoopPilot **`v1.3.2`** ships as 79 pure-runtime files (`SKILL.md` kept concise at `1,858` words) with zero runtime dependencies. Please keep these honest boundaries in mind:
+LoopPilot **`v1.4.1`** ships as 77 pure-runtime files (`SKILL.md` kept concise at `1,849` words) with zero runtime dependencies. Please keep these honest boundaries in mind:
 
 - **Instructions, not magic:** LoopPilot is a Markdown Skill, not a runtime engine, scheduler, or sandbox. It guides agent behavior through your host's existing capabilities and cannot add tools your host lacks.
-- **Verified by CI:** static protocol, YAML, link, and Mermaid checks (`scripts/validate.py`), core unit tests, and automated install/status/update/uninstall tests on Ubuntu, macOS, and Windows (PowerShell 5.1 & 7).
-- **Observed behavior & open feedback:** bounded matched-pair trials on Claude Code (`2.1.353`, `gemini-4-neon-cc-format[1m]`) and Codex CLI (`0.177.4`, `gpt-6.1-sol`) — building on `v1.1.0`/`v1.2.0` and pre-release `codex-cli 0.172.0` trials — showed no extra Full Loop doc loads or spurious governance files on simple docs tasks (`Pair-4`), exact user-scoped partial governance subsets (`Pair-9`), early vertical-slice detection of compositional bugs (`Pair-10`), and improved cross-session root `CHECKPOINT.md` persistence & resume (`Pair-11`). Report wall-clock duration, tool calls, and structural ceremony separately: small-sample matched pairs are descriptive only and do not explain timing variance or prove universal host behavior. Long-horizon multi-agent governance still depends heavily on host and model capability, and broader compatibility across Claude Code, Codex, Gemini CLI, GitHub Copilot, and other hosts remains open to community testing.
+- **Verified by CI:** static protocol, YAML, link, and Mermaid checks (`scripts/validate.py`), core unit tests, and automated install/status/update/uninstall tests across Linux (Ubuntu, PowerShell 7 + Bash), macOS (PowerShell 7 + `/bin/bash`), and Windows (PowerShell 5.1 + Git Bash).
+- **Observed behavior & open feedback:** bounded matched-pair trials on Claude Code (`2.1.353`/`2.1.355`/`2.1.357`, `gemini-4-neon-cc-format[1m]`) and Codex CLI (`0.177.4`, `gpt-6.1-sol`) — building on `v1.1.0`/`v1.2.0` and pre-release `codex-cli 0.172.0` trials — showed no extra Full Loop doc loads or spurious governance files on simple docs tasks (`Pair-4`), exact user-scoped partial governance subsets (`Pair-9`), early vertical-slice detection of compositional bugs (`Pair-10`), improved cross-session root `CHECKPOINT.md` persistence & resume (`Pair-11`), high-risk Lightweight static code review without Full Loop Ledger bloat (`Pair-12`, including read-only subagent review with primary-agent empirical verification on Claude Code and separated diff/caller static audit on headless Codex CLI), Lightweight Blocker severity rubric + required independent-review stop semantics (`Pair-13`: read-only subagent review on both Claude Code and Codex CLI `spawn_agent`, plus honest `Partially Completed` stop with disclosed independence gap under a single-agent `--disallowedTools Agent` constraint), non-coding high-risk 4-dimension calibration (`Pair-14`: 2/2 full pass on Codex CLI; on Claude Code, both arms produced compliant runbooks with read-only review subagents and 0 Full Loop Ledgers before hitting the 600s turn timeout prior to final summary emission), and single-file sandbox self-sufficiency with only `SKILL.md` installed (`Pair-15`: 4/4 pass across both hosts with honest disclosure of absent sibling docs). Report wall-clock duration, tool calls, and structural ceremony separately: small-sample matched pairs are descriptive only and do not explain timing variance or prove universal host behavior. Long-horizon multi-agent governance still depends heavily on host and model capability, and broader compatibility across Claude Code, Codex, Gemini CLI, GitHub Copilot, and other hosts remains open to community testing.
 
 ---
 
@@ -174,6 +186,8 @@ LoopPilot **`v1.3.2`** ships as 79 pure-runtime files (`SKILL.md` kept concise a
 | Guide | Purpose |
 | --- | --- |
 | [`SKILL.md`](SKILL.md) | Core instructions loaded by your agent |
+| [Protocol Constitution](docs/protocol-constitution.md) | Logical architecture layers, non-negotiable invariants, and canonical ownership map |
+| [Host Capabilities](docs/host-capabilities.md) | Observed host capability contract and degradation matrix |
 | [Installation](docs/installation.md) | Install, update, status, backup, uninstall, and `/lp` alias |
 | [Diagnosis & Verification Methods](docs/diagnosis-and-verification-methods.md) | Root-cause diagnosis, conditional red-green testing, reuse-first design, and impact-scope review |
 | [Architecture Evolution & ADRs](docs/architecture-evolution-and-anti-decay.md) | Project doc ingestion, Doc-vs-Code drift alignment, Global-Optimum Gate, anti-decay audit, and multi-turn ADRs |

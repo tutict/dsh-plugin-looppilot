@@ -6,10 +6,10 @@ English | [简体中文](README.zh-CN.md)
 
 **Official DeepSeek Harness (`dsh`) plugin bundle for [LoopPilot](https://github.com/tutict/LoopPilot).**
 
-Brings LoopPilot's pure 79-file runtime protocol into DeepSeek Harness via Cordis (`ctx.skills`) **plus** four optional, hot-configurable Cordis advisory runtime guardrails wired into the agent lifecycle and tool pipeline.
+Brings LoopPilot's pure 77-file runtime protocol into DeepSeek Harness via Cordis (`ctx.skills`) **plus** four optional, hot-configurable Cordis advisory runtime guardrails wired into the agent lifecycle and tool pipeline.
 
 - **Zero build step:** shipped as pure ESM JavaScript (no TypeScript `prepare` build script required when installed from GitHub with `pnpm >= 10`).
-- **Single source of truth:** bundles the exact 79 pure-runtime files synced from upstream `tutict/LoopPilot` (`assets/loop-pilot/upstream-pin.json`), keeping tests and evaluation corpora out of installs.
+- **Single source of truth:** bundles the exact 77 pure-runtime files synced from upstream `tutict/LoopPilot` (`assets/loop-pilot/upstream-pin.json`), keeping tests, evaluation corpora, and historical repo docs out of installs.
 - **Native DSH integration:** reuses DSH's own `ctx.skills`, `ctx.tools`, `ctx.systemPrompt`, `ctx.approval`, and `ctx.goals` — never introduces a competing planner or background daemon.
 
 ## Install into DeepSeek Harness
@@ -41,7 +41,7 @@ dsh --profile demo --patch ./looppilot.patch.yml --dump-config
 
 ### 1. Bundled LoopPilot Skill (`ctx.skills`)
 - Registers `loop-pilot` (`modelInvocable: true`, `userInvocable: true`) and optional `/lp` alias (`userInvocable: true`) at `BUNDLED_SKILL_RANK` (`600`).
-- Exposes all 79 pure-runtime files via `resourceBase` so DSH loads `docs/diagnosis-and-verification-methods.md`, `docs/architecture-evolution-and-anti-decay.md`, `docs/full-loop-quickstart.md`, `.looppilot/ADR-TEMPLATE.md`, and `examples/full-loop-walkthrough.md` on demand.
+- Exposes all 77 pure-runtime files via `resourceBase` so DSH loads `docs/protocol-constitution.md`, `docs/host-capabilities.md`, `docs/mode-selection-and-escalation.md`, `docs/diagnosis-and-verification-methods.md`, `docs/architecture-evolution-and-anti-decay.md`, `docs/full-loop-quickstart.md`, `.looppilot/ADR-TEMPLATE.md`, and `examples/full-loop-walkthrough.md` on demand.
 
 ### 2. Optional Cordis Advisory Runtime Guardrails
 
@@ -59,8 +59,8 @@ Setting `enabled: false` disables both the bundled SkillProvider and all four ru
 ## Upstream Sync & Testing
 
 ```sh
-# Sync the 79 pure-runtime files from a pinned LoopPilot release tag
-node scripts/sync-upstream.mjs --repo ../LoopPilot --ref v1.3.2
+# Sync the 77 pure-runtime files from a pinned LoopPilot release tag
+node scripts/sync-upstream.mjs --repo ../LoopPilot --ref v1.4.1
 
 # Run zero-dependency Node unit tests
 npm test

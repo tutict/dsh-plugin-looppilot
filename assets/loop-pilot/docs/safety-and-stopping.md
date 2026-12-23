@@ -258,7 +258,8 @@ forced to release while a Release-required Contract must not close unfulfilled.
 | Threat | Required response |
 |---|---|
 | File count used as mode authority | Re-evaluate problem, risk, boundaries, and recovery value |
-| Lightweight reaches a Major or Blocker | Stop and preserve evidence; reassess Product Risk, minimum review depth, then Coordination Necessity; create a Full Loop Contract only if coordination requires it; otherwise revalidate the bounded path without waiving checks, reviews, or budget stops |
+| Lightweight reaches a Major or Blocker | Stop and preserve evidence using the [shared severity rubric](mode-selection-and-escalation.md#shared-finding-severity-and-lightweight-disposition-rubric); reassess Product Risk, minimum review depth, then Coordination Necessity; create a Full Loop Contract only if coordination requires it; otherwise revalidate the bounded path without waiving checks, reviews, or budget stops |
+| Required independent review unavailable on single-agent host | Preserve separated diff and blast-radius audit, disclose the missing independent reviewer gap, and stop as Partially Completed or Blocked unless explicitly waived by proper authority |
 | Artifact Budget treated as a hard state | Restore its provisional heuristic meaning and explain excess |
 | 429 or timeout labeled Product Finding | Record an Execution Infrastructure Incident unless product evidence exists |
 | No-output Worker marked complete | Reject the claim; no Delivery exists without observable output |

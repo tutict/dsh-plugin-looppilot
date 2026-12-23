@@ -1,15 +1,16 @@
 # Protocol Modes and State Sources
 
 Process depth MUST be proportional to task complexity, risk, and recovery needs.
-LoopPilot keeps the existing shared-state protocol as Lightweight Mode. Full Loop
-Mode remains a staged target; Phase 2 now provides inactive Contracts and Ledger
-templates without migrating active state, creating a fictional Loop, or implementing
-a workflow runtime.
+LoopPilot preserves compact shared-state execution as Lightweight Mode alongside
+the formal Full Loop Mode templates (kept inactive until coordination requires
+them, without migrating active state, creating a fictional Loop, or implementing
+a workflow runtime).
 
-Phase 7 calibrates selection with [Mode Selection and Escalation](mode-selection-and-escalation.md)
-and [Protocol Load Profiles](protocol-load-profiles.md). The Supervisor decides
-before implementation; the Integrator records. Mode Selection owns neither
-Project Status nor Loop Status.
+Mode selection follows [Mode Selection and Escalation](mode-selection-and-escalation.md)
+and [Protocol Load Profiles](protocol-load-profiles.md) (see
+[Protocol Constitution](protocol-constitution.md) for canonical ownership). The
+Supervisor decides before implementation; the Integrator records. Mode Selection
+owns neither Project Status nor Loop Status.
 
 ## Lightweight Mode
 

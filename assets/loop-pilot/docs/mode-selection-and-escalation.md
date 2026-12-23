@@ -52,6 +52,31 @@ or active recovery. It determines whether Full Loop is warranted. High product r
 does not by itself prove that multiple Workers are required. See
 [coordination necessity](coordination-necessity-and-delegation-fallback.md).
 
+### Product Risk Calibration (Low, Medium, High)
+
+Calibrate Product Risk qualitatively across four observable dimensions (without
+scoring formulas and without mapping risk directly to Full Loop):
+
+| Dimension | Guiding question |
+| --- | --- |
+| **Impact** | What harm occurs if the change or deliverable is wrong (data loss, security breach, financial error, broken contract, wrong decision)? |
+| **Exposure** | How many users, tenants, systems, datasets, or downstream consumers are affected? |
+| **Reversibility** | Can a mistake be undone by ordinary code/doc reversion, or does it cause durable state mutation, external side effects, or migration risk? |
+| **Observability** | Will existing automated tests, validators, or direct inspection reliably catch a defect before impact, or can silent failures escape? |
+
+Map the combined evidence to three practical floors for both coding and non-coding work:
+
+| Risk level | Typical signals | Minimum review, validation, and evidence floor |
+| --- | --- | --- |
+| **Low** | Local, easily reversible change; narrow exposure; high observability via direct checks or inspection | Standard verification (focused checks/inspection) + honest Stop report; no extra multi-agent review ceremony |
+| **Medium** | Multi-file contract or non-trivial business/non-coding deliverable; moderate blast radius or partial observability | Focused regression/source checks + blast-radius review + compact inline Change Contract projection in the native Plan |
+| **High** | Security, auth/refresh concurrency, permissions, funds/transactions, durable mutations, migrations, irreversible operations, or high-consequence non-coding deliverables | Enhanced validation + independent static code/artifact review (plus risk-matched Specialist lenses) + explicit evidence verification; does not by itself select Full Loop |
+
+Deterministic maintenance cases `M1`–`M7` in
+[coordination necessity](coordination-necessity-and-delegation-fallback.md#deterministic-mode-cases)
+retain binary `low`/`high` floor validation; `Medium` sits between them as practical
+execution calibration without creating a new mode.
+
 ## Coding and Non-Coding Cases
 
 The four axes remain separate for every kind of work:
@@ -69,6 +94,47 @@ across deliveries, or an explicit coordination requirement. Shared notes or seve
 sequential steps alone do not prove that Full Loop is necessary. The Supervisor must
 decide from the actual boundary evidence, and re-evaluate on escalation evidence.
 Advice-only planning still does not implicitly activate execution.
+
+### High-Risk Lightweight Static Code Review
+
+Governance weight and review depth are separate axes. Staying in single-owner
+Lightweight omits Full Loop Ledgers and Closure ceremony when multi-owner
+coordination is unnecessary; it MUST NOT lower review depth for high Product Risk.
+
+Automated test suites, regression scripts, probes, and CI gates verify executed
+paths, not unexecuted edge cases, trust-boundary leaks, concurrency or idempotency
+races, or newly introduced maintainability regressions. When a Lightweight change
+carries high Product Risk — such as authentication or token-refresh concurrency,
+permissions or security boundaries, funds/refund/transaction state transitions,
+durable mutations, or a multi-commit feature batch — green tests and gates alone do
+not satisfy review:
+
+- Run an independent static code review covering the applicable four Review axes
+  (Spec, Standards, Implementation Quality, Verification & Evidence) plus any
+  risk-matched Specialist Reviewer perspective without requiring Full Loop Ledgers.
+- On hosts that support read-only subagents, dispatch bounded read-only review
+  lenses sized to risk (never requiring four fixed Agents) and verify every
+  reported finding directly in the primary agent against actual files, callers, and
+  tests before acting or reporting — never copy unverified subagent summaries.
+- On single-agent hosts without subagents, run a separate post-implementation
+  static audit over the complete diff and blast radius, and follow the review
+  independence completion rules below.
+- Keep low-risk bounded Lightweight edits lean; do not add read-only subagent
+  review ceremony to routine low-risk changes.
+
+#### Review Independence vs. `Completed` Status
+
+Do not blur best-effort subagent isolation with an explicit acceptance requirement
+for independent review:
+
+| Condition | Required handling | Eligible for `Completed`? |
+| --- | --- | --- |
+| **Independent reviewer isolation not explicitly required** (for example, static review triggered solely by default risk depth) | Use read-only subagents when host-supported; on a single-agent host, run a separated post-implementation diff and blast-radius audit, never claim independent review occurred, and disclose the single-agent isolation limitation in Remaining Gaps | Yes, if all other criteria and checks pass on final bytes |
+| **Independent reviewer isolation explicitly required** (by user instruction, Task Contract, repo rule, or policy) **and host supports read-only subagents** | Dispatch bounded read-only reviewer(s); primary agent empirically verifies every claim before fixing or reporting | Yes, once applicable axes pass with observed evidence |
+| **Independent reviewer isolation explicitly required, host lacks subagent isolation, and no waiver exists** | Run and preserve the separated static audit, disclose the missing independent reviewer as an unmet required verification gap | **No** — MUST stop as `Partially Completed` or `Blocked` |
+| **Independent reviewer isolation explicitly required, and explicitly waived by proper authority** | Record the waiver, approving authority, scope, and residual risk alongside the separated static audit | Yes, if remaining required criteria pass |
+
+See [independent read-only static review](diagnosis-and-verification-methods.md#5-independent-read-only-static-review-for-high-risk-changes).
 
 ## Lightweight Tendency
 
@@ -162,6 +228,51 @@ contract drift, and budget-stop controls cannot be bypassed by retaining a mode.
 If required checks, review, safe recovery, or authority are unavailable, remain
 stopped and disclose the gap. Lightweight self-review does not become Full Loop
 Review, and an earlier correction is not automatically relabeled as Rework.
+
+### Shared Finding Severity and Lightweight Disposition Rubric
+
+Both Lightweight and Full Loop share one severity vocabulary so Lightweight stop
+and escalation decisions are unambiguous without introducing a Lightweight Finding
+Ledger:
+
+| Severity | Criteria | Lightweight action | Disposition & clearing evidence |
+| --- | --- | --- | --- |
+| **Blocker** | Violates safety, security/authorization boundary, data integrity, or a mandatory acceptance/contract invariant; prevents honest completion | Stop affected Lightweight work immediately; preserve evidence and reassess mode (create a Full Loop Contract only if coordination requires it) | Fix and verify with a falsifying check on final bytes, or obtain explicit authorized waiver/risk-acceptance; cannot be silently ignored or self-waived |
+| **Major** | Significant functional defect, broken contract edge case, unverified required check, or material protocol violation with non-trivial impact | Stop affected work and reassess risk, review depth, and coordination before resuming | Fix + observed verification on final bytes, or traceable authorized deferral/risk-acceptance by the Supervisor/user |
+| **Minor** | Bounded local defect or maintainability issue that does not breach safety, security, or core contract invariants | Document a limited in-scope correction without forcing mode escalation | Fix and verify, or disclose explicitly if deferred within authority |
+| **Suggestion** | Optional improvement, cleanup, or future enhancement outside current defect criteria | Advisory only; never blocks completion | Apply only if trivial and in scope, or omit/note as optional |
+
+In Lightweight Mode, record substantive Findings inline inside the Review summary,
+Results, or Stop report (never creating a separate `FINDING-LEDGER.md` unless
+coordination requires Full Loop):
+
+- **Finding ID** *(optional short label)*, **Severity** (`Blocker` / `Major` / `Minor` / `Suggestion`), **Evidence** (directly observed file/line/command), **Impact**, **Disposition** (fixed / rejected with falsification evidence / deferred / explicitly risk-accepted by authorized owner), and **Verification** (observed post-fix check on final bytes).
+
+Full Loop reuses the same severity definitions inside authoritative
+[`FINDING-LEDGER.md`](full-loop-contracts-and-ledgers.md#finding-ledger).
+
+### Lightweight Change Contract Minimum
+
+For non-trivial or Medium/High-risk Lightweight tasks, project a concise Change
+Contract directly inside the existing host-native Plan (or initial progress entry)
+rather than creating a competing Plan file or mandatory boilerplate for trivial
+one-step edits. Include only the applicable minimums:
+
+1. **Objective and non-goals:** what must be delivered and what stays untouched.
+2. **Scope and invariants:** allowed/forbidden paths or boundaries and key contracts.
+3. **Mode basis:** Product Risk level, Coordination Necessity basis, and whether independent reviewer isolation is explicitly required.
+4. **Success criteria and required checks:** falsifying tests, static review, or inspections needed for `Completed`.
+5. **Authorization boundary:** explicitly allowed vs. prohibited external/irreversible actions.
+6. **Stop and escalation triggers:** conditions that halt execution for reassessment (Blocker/Major Finding, repeated same-root-cause correction, contract drift, or context pressure).
+
+### Correction Attempts vs. Verification Retries
+
+Keep Lightweight repeated-correction escalation crisp without imposing an arbitrary
+fixed numeric retry cap:
+
+- **Verification Re-run** *(does NOT count as a correction)*: running a baseline test, running a focused Red test before fixing, re-running checks after an expected edit, or retrying a command after fixing an external environment/infrastructure issue.
+- **Same-Root-Cause Correction Attempt** *(counts toward escalation)*: modifying implementation to fix a defect, observing that the defect still reproduces, and patching the same defect again. When the same problem needs **more than one correction** (two unsuccessful fix attempts against the same root cause), stop patching, reassess root cause and mode/strategy, and do not stack speculative fixes.
+- **Strategy or Diagnosis Change**: replacing a disproved root-cause hypothesis with new observed evidence before editing again; record what was ruled out so the loop makes real diagnostic progress rather than repeating unchanged failures.
 
 ## Lightweight Artifact Budget and Accounting
 

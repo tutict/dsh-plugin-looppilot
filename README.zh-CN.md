@@ -6,10 +6,10 @@
 
 **[LoopPilot](https://github.com/tutict/LoopPilot) 的官方 DeepSeek Harness（`dsh`）组合包插件。**
 
-通过 Cordis（`ctx.skills`）把 LoopPilot 的 79 个纯运行时协议文件随包注入 DeepSeek Harness，并附带 **4 个可配置、零入侵的 Cordis 运行时辅助守卫（advisory guardrails）**，将常见执行纪律落到 Agent 生命周期与工具执行流水线中。
+通过 Cordis（`ctx.skills`）把 LoopPilot 的 77 个纯运行时协议文件随包注入 DeepSeek Harness，并附带 **4 个可配置、零入侵的 Cordis 运行时辅助守卫（advisory guardrails）**，将常见执行纪律落到 Agent 生命周期与工具执行流水线中。
 
 - **零构建门槛**：采用纯 ESM JavaScript 交付（无 TypeScript `prepare` 编译步骤，使用 `pnpm >= 10` 直接从 GitHub 安装也无需额外配置 `allowBuilds`）。
-- **单一协议真源**：通过 `scripts/sync-upstream.mjs` 从上游 `tutict/LoopPilot` 指定发布标签同步 79 个纯运行时文件并记录 `assets/loop-pilot/upstream-pin.json`（不含上游测试与评估语料）。
+- **单一协议真源**：通过 `scripts/sync-upstream.mjs` 从上游 `tutict/LoopPilot` 指定发布标签同步 77 个纯运行时文件并记录 `assets/loop-pilot/upstream-pin.json`（不含上游测试、评估语料与仓库历史文档）。
 - **深度复用 DSH 原生能力**：直接衔接 `ctx.skills`、`ctx.tools`、`ctx.systemPrompt`、`ctx.approval` 与 `ctx.goals`，绝不另起第二套 Planner 或后台服务。
 
 ## 安装到 DeepSeek Harness
@@ -41,7 +41,7 @@ dsh --profile demo --patch ./looppilot.patch.yml --dump-config
 
 ### 1. 随包 LoopPilot Skill（`ctx.skills`）
 - 在 `BUNDLED_SKILL_RANK`（`600`）注册 `loop-pilot`（模型与用户均可调用）及可选 `/lp` 短别名（仅用户显式调用）。
-- 通过 `resourceBase` 目录暴露全部 79 个纯运行时文件，供 DSH 按需读取根因诊断、条件式红绿、架构防腐化/ADR、Full Loop 速查与端到端示例。
+- 通过 `resourceBase` 目录暴露全部 77 个纯运行时文件，供 DSH 按需读取协议宪章与唯一归属地图（`docs/protocol-constitution.md`）、三态宿主能力降级契约（`docs/host-capabilities.md`）、模式/四维风险校准与高风险静态复核、根因诊断与条件式红绿、架构防腐化/ADR、Full Loop 速查与端到端示例。
 
 ### 2. 可选 Cordis 运行时辅助守卫
 
@@ -59,8 +59,8 @@ dsh --profile demo --patch ./looppilot.patch.yml --dump-config
 ## 同步上游与本地测试
 
 ```sh
-# 从指定 LoopPilot 标签同步 79 个纯运行时文件
-node scripts/sync-upstream.mjs --repo ../LoopPilot --ref v1.3.2
+# 从指定 LoopPilot 标签同步 77 个纯运行时文件
+node scripts/sync-upstream.mjs --repo ../LoopPilot --ref v1.4.1
 
 # 运行零依赖 Node 单元测试
 npm test

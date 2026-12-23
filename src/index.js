@@ -5,7 +5,7 @@
  * when installed directly via `dsh plugin add github:tutict/dsh-plugin-looppilot`).
  *
  * Combines:
- * - v0.1: Bundled LoopPilot SkillProvider (`ctx.skills`, 79 pure-runtime files)
+ * - v0.1: Bundled LoopPilot SkillProvider (`ctx.skills`, 77 pure-runtime files)
  * - v0.2: Optional runtime guards wired into real Cordis lifecycle & tool events
  *         (repeat-failure circuit breaker, verification-before-stop nudge,
  *          high-risk shell approval gate, and native `ctx.goals` budget bridge).

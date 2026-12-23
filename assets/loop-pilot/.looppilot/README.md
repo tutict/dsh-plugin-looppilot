@@ -90,8 +90,9 @@ waiver. Simple tasks SHOULD NOT create Checklist or research ceremony.
 ## Protocol Modes
 
 The files in this directory are the backward-compatible Lightweight Mode. They are
-appropriate for bounded work that does not justify Loop Maps, Ledgers, specialist
-review, or cross-context Project coordination.
+appropriate for bounded work that does not justify Loop Maps, Ledgers, or
+cross-context Project coordination (Lightweight MAY still load risk-matched
+Specialist Reviewers without escalating to Full Loop).
 
 The Supervisor selects mode before implementation from problem, scope, risk, and
 boundary evidence; the Integrator records it without owning Project or Loop
@@ -99,52 +100,49 @@ status. Lightweight targets four to seven artifacts as a provisional heuristic.
 It stops or escalates on a Major or Blocker, hard trigger, repeated correction,
 contract drift, or material context growth. File count alone is not authority.
 
-Full Loop Mode is a target protocol described in
-[protocol modes and state sources](../docs/protocol-modes-and-state-sources.md).
-These phases do not create active PROJECT.md, LOOP-MAP.md, CHECKPOINT.md, or
-LOOP-001 artifacts. Full Loop state gives each Project, Loop, Task, Finding,
-integration, Closure, and recovery fact one authority instead of copying status
-across Markdown files.
+Full Loop Mode is the formal multi-owner and cross-Loop protocol described in
+[protocol modes and state sources](../docs/protocol-modes-and-state-sources.md)
+and indexed in [Protocol Constitution](../docs/protocol-constitution.md).
+Shipped templates remain inactive until coordination requires them; they do not
+create active `PROJECT.md`, `LOOP-MAP.md`, `CHECKPOINT.md`, or `LOOP-001`
+artifacts. Full Loop state gives each Project, Loop, Task, Finding, integration,
+Closure, and recovery fact one authority instead of copying status across
+Markdown files.
 
 The inactive [Project template](PROJECT-TEMPLATE.md) captures problem, users,
 domain, data, concurrency, permissions, security, observability, operations,
 evolution, team boundaries, Architecture Profile, and the Engineering Concern
 Matrix before Loop decomposition.
 
-Phase 2 provides the inactive [Full Loop template set](full-loop/README.md): Loop
-Map, Loop Contract, Task Ledger, and Finding Ledger. In Full Loop Mode,
-`LOOP-MAP.md`, `TASK-LEDGER.md`, and `FINDING-LEDGER.md` own their respective
-statuses. [CHECKLIST.md](CHECKLIST.md) remains a human-readable recovery projection
-and MUST NOT override those authorities. Lightweight Mode keeps its current compact
-state and does not require Ledgers.
+The inactive [Full Loop template set](full-loop/README.md) covers:
 
-Phase 3 adds inactive Delivery, Integration, Review, Finding Detail, Rework, and
-Closure templates. These store evidence, judgment, correction scope, and acceptance
-summaries only. They do not update state, create Agents, commit, or recover context;
-the [Phase 3 protocol](../docs/full-loop-delivery-review-and-closure.md) defines
-their relationships.
+- **Contracts and Ledgers:** Loop Map, Loop Contract, Task Ledger, and Finding
+  Ledger (`LOOP-MAP.md`, `TASK-LEDGER.md`, and `FINDING-LEDGER.md` own their
+  respective statuses; [CHECKLIST.md](CHECKLIST.md) remains a human-readable
+  recovery projection and MUST NOT override those authorities; Lightweight Mode
+  keeps its compact state and does not require Ledgers).
+- **Delivery, Review, Rework, and Closure:** Delivery, Integration, Review,
+  Finding Detail, Rework, and Closure templates store evidence, judgment,
+  correction scope, and acceptance summaries only; see the
+  [delivery, review, and closure protocol](../docs/full-loop-delivery-review-and-closure.md).
+- **Checkpoint and Context Recovery:** Checkpoint, Context Compaction Manifest,
+  and Resume Validation templates (`CHECKPOINT.md` is the only authoritative
+  recovery entry; they do not read tokens, compact models, start sessions,
+  transfer Agents, change Ledgers, reset Git, or execute recovery; Lightweight
+  work is not required to create the Full Loop recovery templates). See the
+  [recovery protocol](../docs/full-loop-checkpoint-and-context-recovery.md).
+- **Project Closure and Final Delivery:** Cross-Loop Validation, Project
+  Acceptance, Release Readiness, and Final Delivery Report templates (`PROJECT.md`
+  alone owns Project status; Project Findings route to a Loop `FINDING-LEDGER.md`;
+  they do not authorize release or deployment or add overhead to Lightweight work).
+  See [Project Closure and Final Delivery](../docs/project-closure-and-final-delivery.md).
 
-Phase 4 adds inactive Checkpoint, Context Compaction Manifest, and Resume Validation
-templates. In Full Loop Mode, `CHECKPOINT.md` is the only authoritative recovery
-entry; the Manifest selects context and the Resume Report records validation
-evidence. They do not read tokens, compact models, start sessions, transfer Agents,
-change Ledgers, reset Git, or execute recovery. Lightweight work is not required to
-create them. See the
-[Phase 4 protocol](../docs/full-loop-checkpoint-and-context-recovery.md).
-
-Phase 5 adds inactive Cross-Loop Validation, Project Acceptance, Release Readiness,
-and Final Delivery Report templates. `PROJECT.md` alone owns Project status;
-Project Findings route to a Loop `FINDING-LEDGER.md`, and `CHECKPOINT.md` remains
-the only Recovery authority. The templates do not run validation, create
-remediation Loops, authorize release or deployment, send reports, or add overhead
-to Lightweight work. See the
-[Phase 5 protocol](../docs/project-closure-and-final-delivery.md).
-
-Phase 7 defines [mode selection](../docs/mode-selection-and-escalation.md) and
-[load profiles](../docs/protocol-load-profiles.md). Execution Infrastructure
-Incidents record Agent, tool, host, dependency, CI, or packaging failures without
-adding a status, severity, Ledger, or automatic Product Finding. Spec and
-Standards remain permanent axes; specialists are loaded only for matching risk.
+[Mode selection](../docs/mode-selection-and-escalation.md) and
+[load profiles](../docs/protocol-load-profiles.md) govern mode entry and
+reassessment. Execution Infrastructure Incidents record Agent, tool, host,
+dependency, CI, or packaging failures without adding a status, severity, Ledger,
+or automatic Product Finding. Spec and Standards remain permanent axes;
+specialists are loaded only for matching risk.
 
 ## Source of Truth
 
@@ -241,9 +239,9 @@ rules or actions without independent authority.
   revision, conflict, and integration rules.
 - [`tasks/TASK-TEMPLATE.md`](tasks/TASK-TEMPLATE.md) is copied once per real
   delegated task.
-- [`full-loop/`](full-loop/README.md) contains inactive Phase 2 authority
-  templates, Phase 3 delivery-to-closure details, Phase 4 recovery details, and
-  Phase 5 Project Closure evidence templates.
+- [`full-loop/`](full-loop/README.md) contains inactive Full Loop authority
+  templates, delivery-to-closure details, recovery templates, and Project
+  Closure evidence templates.
 
 
 These committed files are inactive templates. Agents SHOULD replace template fields

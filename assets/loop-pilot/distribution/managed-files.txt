@@ -4,7 +4,9 @@
 # - Acceptance corpus: evaluations/, tests/, scripts/, docs/release/,
 #   docs/evaluations/, docs/cross-host-acceptance.md
 # - Development/history assets: .github/, CHANGELOG.md, CONTRIBUTING.md,
-#   requirements-dev.txt, and historical calibration/migration/evidence docs.
+#   INSTALLATION-VALIDATION.md, requirements-dev.txt, and historical
+#   calibration/migration/evidence/overview docs (including docs/v1-migration.md
+#   and docs/project-closure.md).
 # docs/ is enumerated literally because the manifest format has no exclusion
 # syntax; a new runtime document must be added to this list to be distributed.
 install.ps1
@@ -15,7 +17,6 @@ uninstall.ps1
 uninstall.sh
 status.ps1
 status.sh
-INSTALLATION-VALIDATION.md
 distribution/managed-files.txt
 distribution/version.txt
 distribution/loop-pilot.ps1
@@ -41,14 +42,13 @@ docs/loop-engineering-model.md
 docs/mode-selection-and-escalation.md
 docs/multi-agent-coordination.md
 docs/project-closure-and-final-delivery.md
-docs/project-closure.md
 docs/project-engineering-context.md
+docs/protocol-constitution.md
 docs/protocol-load-profiles.md
 docs/protocol-modes-and-state-sources.md
 docs/safety-and-stopping.md
 docs/skill-evolution.md
 docs/skill-collaboration.md
-docs/v1-migration.md
 docs/validation.md
 agents/
 .looppilot/

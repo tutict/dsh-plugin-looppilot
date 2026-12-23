@@ -24,20 +24,27 @@ test('plugin exports expected Cordis metadata', () => {
   assert.equal(plugin.name, 'looppilot')
 })
 
-test('upstream-pin.json matches synced 79-file LoopPilot runtime payload with LF SKILL.md', () => {
+test('upstream-pin.json matches synced 77-file LoopPilot v1.4.1 runtime payload with LF SKILL.md', () => {
   const pinPath = join(ASSETS_DIR, 'upstream-pin.json')
   assert.equal(existsSync(pinPath), true, 'assets/loop-pilot/upstream-pin.json must exist')
   const pin = JSON.parse(readFileSync(pinPath, 'utf8'))
-  assert.equal(pin.fileCount, 79)
+  assert.equal(pin.version, '1.4.1')
+  assert.equal(pin.ref, 'v1.4.1')
+  assert.equal(pin.fileCount, 77)
   assert.match(pin.commit, /^[0-9a-f]{40}$/)
 
   const skillBytes = readFileSync(join(ASSETS_DIR, 'SKILL.md'))
   assert.equal(skillBytes.includes(13), false, 'SKILL.md must stay pure LF')
   const actualSha = createHash('sha256').update(skillBytes).digest('hex')
   assert.equal(actualSha, pin.skillSha256)
+  assert.match(skillBytes.toString('utf8'), /docs\/host-capabilities\.md/, 'v1.4.1 SKILL.md must route host capability limits to docs/host-capabilities.md')
 
   // Key progressive-disclosure runtime docs must be present under resourceBase
   for (const rel of [
+    'docs/protocol-constitution.md',
+    'docs/host-capabilities.md',
+    'docs/mode-selection-and-escalation.md',
+    'docs/multi-agent-coordination.md',
     'docs/diagnosis-and-verification-methods.md',
     'docs/architecture-evolution-and-anti-decay.md',
     'docs/full-loop-quickstart.md',
@@ -46,9 +53,16 @@ test('upstream-pin.json matches synced 79-file LoopPilot runtime payload with LF
   ]) {
     assert.equal(existsSync(join(ASSETS_DIR, rel)), true, `missing synced runtime doc: ${rel}`)
   }
-  // Repository acceptance corpus must never be bundled
-  for (const forbidden of ['tests', 'evaluations', 'scripts']) {
-    assert.equal(existsSync(join(ASSETS_DIR, forbidden)), false, `forbidden dev dir bundled: ${forbidden}`)
+  // Repository acceptance corpus and excluded historical docs must never be bundled
+  for (const forbidden of [
+    'tests',
+    'evaluations',
+    'scripts',
+    'INSTALLATION-VALIDATION.md',
+    'docs/project-closure.md',
+    'docs/v1-migration.md',
+  ]) {
+    assert.equal(existsSync(join(ASSETS_DIR, forbidden)), false, `forbidden dev/historical path bundled: ${forbidden}`)
   }
 })
 

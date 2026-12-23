@@ -73,6 +73,19 @@ A Reviewer MUST NOT offset one failed axis with another, issue a vague approval,
 accept Worker narration as verification, hide gaps, expand authority, or skip an
 applicable axis because context is limited.
 
+#### Role Separation Is Not Agent Independence
+
+Logical role names (`Supervisor`, `Worker`, `Reviewer`, `Integrator`) organize
+accountability; they do **not** create subject isolation. A single Agent may wear
+multiple Lightweight hats for bounded work, or execute a separated
+post-implementation static self-audit on a single-agent host, but it MUST NOT
+manufacture Reviewer independence by relabeling itself as a separate Reviewer in
+either Lightweight or Full Loop Mode. Whenever independent reviewer isolation is
+explicitly required without an authorized waiver, a distinct read-only Reviewer
+agent or human reviewer is required; otherwise stop honestly per
+[Host Capability Contract](host-capabilities.md#observed-host-capability-contract-and-degradation-matrix)
+and [Review Independence vs. `Completed` Status](mode-selection-and-escalation.md#review-independence-vs-completed-status).
+
 ### Integrator
 
 The Integrator combines reviewed work and verifies the parent result. The
@@ -103,7 +116,12 @@ Review, or integration, keep one implementation owner on tightly coupled cores,
 and cite the same governing interfaces and project ADRs across Task Contracts and
 Reviewer scopes (see [Full Loop quickstart](full-loop-quickstart.md)). Recording
 all four Review axes does NOT require spawning four separate Agents. A direct
-single-Agent path is correct when the coordination overhead is greater.
+single-Agent path is correct when the coordination overhead is greater. Conversely,
+a single-owner high-Product-Risk Lightweight change MAY use bounded read-only
+review subagents (with primary-agent empirical verification of every claim) to
+satisfy [high-risk static code review](mode-selection-and-escalation.md#high-risk-lightweight-static-code-review)
+and [independent read-only static review](diagnosis-and-verification-methods.md#5-independent-read-only-static-review-for-high-risk-changes)
+without requiring Full Loop Ledgers or multiple implementation Workers.
 
 ## Research and Skill Routing
 

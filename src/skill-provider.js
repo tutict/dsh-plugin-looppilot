@@ -3,7 +3,7 @@
  *
  * Follows the official `packages/experimental/skill-badge` pattern:
  * synchronous provider registration via `ctx.skills.registerProvider()`,
- * exposing the synced 79-file pure-runtime payload via `resourceBase`.
+ * exposing the synced 77-file pure-runtime payload via `resourceBase`.
  */
 import { readFile } from 'node:fs/promises'
 import { readFileSync } from 'node:fs'

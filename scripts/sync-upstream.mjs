@@ -4,7 +4,7 @@
  * from a pinned Git ref into assets/loop-pilot/ and write upstream-pin.json.
  *
  * Usage:
- *   node scripts/sync-upstream.mjs [--repo ../LoopPilot] [--ref v1.3.2]
+ *   node scripts/sync-upstream.mjs [--repo ../LoopPilot] [--ref v1.4.1]
  */
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -19,7 +19,7 @@ const DEST_DIR = join(PLUGIN_ROOT, 'assets', 'loop-pilot')
 
 function parseArgs(argv) {
   let repo = resolve(PLUGIN_ROOT, '..', 'LoopPilot')
-  let ref = 'v1.3.2'
+  let ref = 'v1.4.1'
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--repo' && argv[i + 1]) {
       repo = resolve(argv[++i])

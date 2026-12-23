@@ -152,6 +152,38 @@ Before relying on a capability:
 
 Prefer a truthful Level 1 adaptation over an unsupported Level 2 or Level 3 claim.
 
+## Observed Host Capability Contract and Degradation Matrix
+
+LoopPilot keeps its core protocol platform-neutral by expressing host differences
+as **observed capability dimensions** rather than host-name assumptions or a
+runtime adapter config file. Every dimension MUST be classified from active-session
+evidence into one of three states (never inferred from a host's brand name or
+marketing docs), and agents MUST NOT create a standalone runtime profile file or
+run an upfront probing state machine just to record it:
+
+- **`observed-supported`:** directly observed working in the active session;
+  apply the **When observed** behavior.
+- **`observed-unavailable`:** directly observed absent, disabled, or blocked in
+  the active session; apply the **When absent or unknown** degradation and Stop
+  boundaries and report the verified limitation.
+- **`unknown`:** not yet observed or exercisable in the active session; apply the
+  same conservative **When absent or unknown** degradation and Stop boundaries,
+  but record the capability as `unknown` / `unverified` rather than asserting
+  that the host lacks it.
+
+| Capability group | Observable capability | When observed (`observed-supported`) | Required degradation & Stop boundary when absent or unknown (`observed-unavailable` / `unknown`) |
+| --- | --- | --- | --- |
+| **Planning** | Native Goal / Plan / Todo (`native_plan`) | Reuse and update the host's native Plan as authoritative; project Lightweight Change Contract constraints inline | Keep a compact ordered plan in context (or authorized handoff) without claiming native persistence |
+| **Execution** | Direct file & shell/check tools (`file_tools`, `shell`) | Inspect actual files, run falsifying checks, and record direct stdout/exit-code evidence | Ask the user to run checks, attribute user-supplied results, and stop as `Partially Completed` or `Blocked` when required verification cannot be observed |
+| **Delegation & Isolation** | Independent read-only subagent / reviewer session (`subagents`, `readonly_review`, `independent_context`) | Dispatch risk-sized read-only review lenses for high-risk or required independent reviews; primary agent empirically verifies every claim | Run a separated post-implementation diff and blast-radius self-audit and NEVER claim independent review occurred. If independent reviewer isolation was **explicitly required** with no waiver, stop as `Partially Completed` or `Blocked` (NEVER `Completed`) per [Review Independence vs. `Completed` Status](mode-selection-and-escalation.md#review-independence-vs-completed-status) |
+| **Skill File Access** | Sibling `docs/` and `.looppilot/` file reads inside the Skill directory (`sibling_doc_reads`) | Load only the concern-specific supporting document named in `SKILL.md` §10 | Apply `SKILL.md` Single-File Sandbox Self-Sufficiency directly (inline mode table + risk/coordination basis), disclose unreadable paths as an environment limit, and never fabricate reads |
+| **Persistence & Resume** | Durable workspace filesystem & cross-session resume (`filesystem`, `cross_session_resume`) | Persist root `CHECKPOINT.md` on intentional intermediate stops and revalidate Git, files, and instructions on resume | Keep compact stop/handoff summary in conversation context; never claim persistence, background work, or automatic resume |
+| **Permission Isolation** | Host-enforced per-Agent write/tool boundaries (`filesystem_permissions`, `tool_permissions`) | Rely on host-enforced read-only tools for Reviewers and scoped access for Workers | Treat written scope/authority rules as behavioral guidance only; minimize file overlap, prefer suggestion-only edits on coupled cores, and never claim sandbox enforcement |
+
+Each capability is independently observable: having `shell` does not imply
+`readonly_review`; having `subagents` does not imply `filesystem_permissions`; and
+having `filesystem` does not imply `cross_session_resume`.
+
 ## Recovery Capability Matrix
 
 Recovery depends on separable host-native or equivalent capabilities:
@@ -181,7 +213,7 @@ Readiness, a Final Checkpoint, and a Final Delivery Report only through capabili
 actually observed. The templates do not prove that a host can discover all Loops,
 map goals, run end-to-end tests, create remediation Loops, select a version,
 release, deploy, migrate, roll back, send a report, or obtain user acknowledgement.
-Those are Phase 6 behavioral claims requiring dated traces and action-specific
+Those are behavioral evaluation claims requiring dated traces and action-specific
 authority.
 
 ## Mode and Incident Capability Boundary

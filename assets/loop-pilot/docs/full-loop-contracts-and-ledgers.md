@@ -149,7 +149,9 @@ the Ledger. The Integrator records the authorized transition. Normal Task IDs us
 
 ## Finding Ledger
 
-Finding severity is `blocker`, `major`, `minor`, or `suggestion`. Finding status is:
+Finding severity is `blocker`, `major`, `minor`, or `suggestion` (using the
+cross-mode [shared severity rubric](mode-selection-and-escalation.md#shared-finding-severity-and-lightweight-disposition-rubric)).
+Finding status is:
 
 ```text
 open | triaged | assigned | in-rework | ready-for-review | verified | closed

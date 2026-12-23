@@ -45,7 +45,19 @@ claude plugin marketplace add tutict/LoopPilot
 claude plugin install loop-pilot@looppilot
 ```
 
-#### 方式 C：纯净 79 文件原生安装脚本（无需 Node.js / Python，不含测试与评估语料）
+#### 方式 C：DeepSeek Harness（`dsh`）官方插件（[`dsh-plugin-looppilot`](https://github.com/tutict/dsh-plugin-looppilot)）
+
+通过 Cordis（`ctx.skills`）内置纯净运行时协议文件，并附带 4 个可选运行时守卫（重复失败熔断、完工前验证提醒、高危 Shell 审批、Goal 预算提醒）：
+
+```bash
+# 直接从 npm 安装（推荐）
+dsh plugin --profile default add dsh-plugin-looppilot
+
+# 或直接从 GitHub 安装
+dsh plugin --profile default add github:tutict/dsh-plugin-looppilot
+```
+
+#### 方式 D：纯净 77 文件原生安装脚本（无需 Node.js / Python，不含测试与评估语料）
 
 克隆本仓库后运行安装脚本，指定你的 Agent skills 目录：
 
@@ -69,7 +81,7 @@ claude plugin install loop-pilot@looppilot
 .\install.ps1 -Destination "$HOME\.claude\skills\loop-pilot"
 ```
 
-> **分发差异提示：** 方式 A（`npx skills add`）会直接拷贝仓库根目录（含 `tests/`、`evaluations/` 等开发文件）；方式 C（`install.sh` / `install.ps1`）仅安装 79 个纯运行时文件，自带 SHA-256 回执、升级备份与无损卸载。关于 Codex Plugins 清单（`.codex-plugin/plugin.json`）、更新、状态检查与卸载，请参阅[安装指南](docs/installation.md)。
+> **分发差异提示：** 方式 A（`npx skills add`）会直接拷贝仓库根目录（含 `tests/`、`evaluations/` 等开发文件）；方式 C（`dsh-plugin-looppilot`）与方式 D（`install.sh` / `install.ps1`）仅分发纯运行时文件（`v1.4.1` 为 `77` 文件；方式 D 还自带 SHA-256 回执、升级备份与无损卸载）。关于 Codex Plugins 清单（`.codex-plugin/plugin.json`）、更新、状态检查与卸载，请参阅[安装指南](docs/installation.md)。
 
 ### 2. 在任务中调用
 
@@ -161,11 +173,11 @@ LoopPilot 会按任务复杂度自动匹配投入深度，覆盖编程与**多�
 
 ## 边界与兼容性
 
-LoopPilot **`v1.3.2`** 的运行时分发包仅包含 79 个纯文本/脚本文件（`SKILL.md` 保持精简 `1,858` 词），无任何运行时依赖。使用前请了解以下真实边界：
+LoopPilot **`v1.4.1`** 的运行时分发包仅包含 77 个纯文本/脚本文件（`SKILL.md` 保持精简 `1,849` 词），无任何运行时依赖。使用前请了解以下真实边界：
 
 - **是指令纪律，不是魔法引擎：** LoopPilot 不自带独立运行时、调度器或沙箱，它完全依托宿主已有能力发挥作用，无法凭空补齐宿主缺失的工具。
-- **CI 自动化验证：** 每次提交都会运行静态协议/YAML/链接/Mermaid 校验（`scripts/validate.py`）、核心单元测试，以及 Ubuntu、macOS 和 Windows（PowerShell 5.1 & 7）四平台原生安装/状态/更新/卸载生命周期测试。
-- **行为实测与社区共建：** 在 Claude Code（`2.1.353`，`gemini-4-neon-cc-format[1m]`）与 Codex CLI（`0.177.4`，`gpt-6.1-sol`）上的小规模配对实测（延续 `v1.1.0`/`v1.2.0` 及发布前 `codex-cli 0.172.0` 记录）观测到了简单文档任务未加载 Full Loop 文档且未新增治理文件（`Pair-4`）、严格按用户限定生成部分治理子集（`Pair-9`）、早期端到端垂直切片捕获组合缺陷（`Pair-10`），以及跨会话根 `CHECKPOINT.md` 落盘与无重复续跑能力提升（`Pair-11`）。耗时、工具调用数与流程文件负担需分开报告：小样本配对仅为描述性证据，不足以归因耗时差异或外推通用宿主表现；长程多 Agent 治理效果仍较依赖宿主与模型能力，更广泛的跨宿主兼容性欢迎社区共同实测与提 PR 改进。
+- **CI 自动化验证：** 每次提交都会运行静态协议/YAML/链接/Mermaid 校验（`scripts/validate.py`）、核心单元测试，以及 Linux（Ubuntu，PowerShell 7 + Bash）、macOS（PowerShell 7 + `/bin/bash`）与 Windows（PowerShell 5.1 + Git Bash）三平台原生安装/状态/更新/卸载生命周期测试。
+- **行为实测与社区共建：** 在 Claude Code（`2.1.353`/`2.1.355`/`2.1.357`，`gemini-4-neon-cc-format[1m]`）与 Codex CLI（`0.177.4`，`gpt-6.1-sol`）上的小规模配对实测（延续 `v1.1.0`/`v1.2.0` 及发布前 `codex-cli 0.172.0` 记录）观测到了简单文档任务未加载 Full Loop 文档且未新增治理文件（`Pair-4`）、严格按用户限定生成部分治理子集（`Pair-9`）、早期端到端垂直切片捕获组合缺陷（`Pair-10`）、跨会话根 `CHECKPOINT.md` 落盘与无重复续跑能力提升（`Pair-11`）、高风险 Lightweight 独立静态代码复核且不膨胀 Full Loop Ledger（`Pair-12`：Claude Code 侧自动派生只读子代理并由主代理逐条实证，无头 Codex CLI 侧降级执行显式 diff/调用方静态审计）、Lightweight Blocker 严重度定级与强制独立审查停止边界（`Pair-13`：Claude Code 与 Codex CLI `spawn_agent` 均派生只读子代理完成复核，单代理 `--disallowedTools Agent` 受限环境下诚实报 `Partially Completed` 并披露独立性缺口）、非编码高风险四维校准（`Pair-14`：Codex CLI 2/2 全项通过；Claude Code 两臂均派生只读子代理完成表名/锁/备份/回滚/校验修复且 0 Ledger，但在 600s 超时前未完成最终总结输出），以及仅安装单个 `SKILL.md` 的单文件沙箱自足性（`Pair-15`：双宿主 4/4 全绿并诚实披露缺失兄弟文档）。耗时、工具调用数与流程文件负担需分开报告：小样本配对仅为描述性证据，不足以归因耗时差异或外推通用宿主表现；长程多 Agent 治理效果仍较依赖宿主与模型能力，更广泛的跨宿主兼容性欢迎社区共同实测与提 PR 改进。
 
 ---
 
@@ -174,6 +186,8 @@ LoopPilot **`v1.3.2`** 的运行时分发包仅包含 79 个纯文本/脚本文�
 | 文档 | 内容说明 |
 | --- | --- |
 | [`SKILL.md`](SKILL.md) | Agent 实际加载的核心指令 |
+| [协议宪章与规范权威地图](docs/protocol-constitution.md) | 六层逻辑架构、核心不变量与概念唯一规范归属表 |
+| [宿主能力契约](docs/host-capabilities.md) | 可观察宿主能力契约与能力缺失降级边界 |
 | [安装指南](docs/installation.md) | 安装、更新、状态查询、备份、卸载与 `/lp` 短别名 |
 | [诊断与验证方法](docs/diagnosis-and-verification-methods.md) | 根因优先诊断、条件式红绿测试、复用梯度与变更影响面审查 |
 | [架构演进与 ADR](docs/architecture-evolution-and-anti-decay.md) | 前期项目文档摄入、Doc-vs-Code 漂移对齐、全局最优决策门与多轮项目 ADR |

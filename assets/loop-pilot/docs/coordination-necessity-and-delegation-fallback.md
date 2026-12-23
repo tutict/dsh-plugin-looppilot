@@ -65,7 +65,8 @@ Standards remain permanent review axes and specialists do not replace them.
 Stop affected implementation and escalate for mode reassessment when a Major or
 Blocker Finding appears, multiple
 implementation owners become necessary, a dedicated Integration Record is needed,
-cross-responsibility coordination emerges, corrections exceed the recorded budget,
+cross-responsibility coordination emerges,
+[same-root-cause corrections exceed the recorded budget](mode-selection-and-escalation.md#correction-attempts-vs-verification-retries),
 the Change Contract becomes dishonest, active recovery is required, or formal
 Rework cannot be expressed honestly in Lightweight. The presence of a Security
 Reviewer alone does not require Full Loop. Preserve evidence, reassess risk and its
